@@ -1,11 +1,10 @@
-import { Router, type Request, type Response } from 'express';
+import { Router } from 'express';
+import { healthRouter } from '../modules/health/health.routes.js';
 
 export const apiRouter = Router();
 
-apiRouter.get('/health', (_req: Request, res: Response) => {
-  res.status(200).json({
-    status: 'ok',
-    service: 'tixora-server',
-    timestamp: new Date().toISOString(),
-  });
-});
+const v1Router = Router();
+
+v1Router.use('/health', healthRouter);
+
+apiRouter.use('/v1', v1Router);
