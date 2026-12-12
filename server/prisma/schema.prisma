@@ -79,6 +79,9 @@ model Event {
   @@index([eventDateTime])
   @@index([deletedAt])
   @@index([createdById])
+  @@index([status, deletedAt, eventDateTime])
+  @@index([category])
+  @@index([ticketPricePaise])
   @@map("events")
 }
 
