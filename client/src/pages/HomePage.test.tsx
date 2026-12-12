@@ -214,4 +214,73 @@ describe('HomePage discovery and Stitch layout', () => {
       );
     });
   });
+
+  it('supports sorting, pagination controls, and resetting empty filtered results', async () => {
+    const fetchSpy = vi.spyOn(eventsApi, 'fetchPublishedEvents').mockResolvedValue({
+      events: MOCK_LIVE_EVENTS,
+      pagination: {
+        page: 1,
+        limit: 6,
+        totalItems: 12,
+        totalPages: 2,
+        hasNextPage: true,
+        hasPreviousPage: false,
+      },
+    });
+
+    const searchSpy = vi.spyOn(eventsApi, 'searchPublishedEvents').mockResolvedValue({
+      events: [],
+      pagination: {
+        page: 1,
+        limit: 6,
+        totalItems: 0,
+        totalPages: 0,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      },
+    });
+
+    renderHomePage();
+    await screen.findAllByText('Prateek Kuhad Live in Mumbai');
+
+    fireEvent.change(screen.getByLabelText('Sort'), {
+      target: { value: 'ticketPrice:asc' },
+    });
+
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sortBy: 'ticketPrice',
+          sortOrder: 'asc',
+          page: 1,
+        }),
+      );
+    });
+
+    const nextButton = await screen.findByRole('button', { name: 'Next' });
+    fireEvent.click(nextButton);
+
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          page: 2,
+        }),
+      );
+    });
+
+    fireEvent.change(screen.getByLabelText(/search events, artists, or venues/i), {
+      target: { value: 'NonExistentQuery' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /find events/i }));
+
+    expect(await screen.findByText(/no matching events found/i)).toBeInTheDocument();
+    expect(searchSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        q: 'NonExistentQuery',
+      }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /reset filters/i }));
+    expect(await screen.findByText('Page 1 of 2')).toBeInTheDocument();
+  });
 });
