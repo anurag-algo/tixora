@@ -33,6 +33,20 @@ export type UpdateEventResult =
   | { status: 'insufficient_capacity' }
   | { status: 'updated'; event: Event };
 
+export type TransitionEventStatusResult =
+  | { status: 'not_found' }
+  | { status: 'invalid_transition'; from: EventStatus; to: EventStatus }
+  | { status: 'past_date' }
+  | { status: 'inventory_violation' }
+  | { status: 'updated'; event: Event };
+
+const ALLOWED_STATUS_TRANSITIONS: Record<EventStatus, ReadonlyArray<EventStatus>> = {
+  [EventStatus.DRAFT]: [EventStatus.PUBLISHED, EventStatus.CANCELLED],
+  [EventStatus.PUBLISHED]: [EventStatus.CANCELLED, EventStatus.COMPLETED],
+  [EventStatus.CANCELLED]: [],
+  [EventStatus.COMPLETED]: [],
+};
+
 export interface LockedEventRow {
   id: string;
   status: EventStatus;
@@ -153,5 +167,44 @@ export async function updateEventWithCapacityLock(
       uniqueConflictMessage: EVENT_CODE_CONFLICT_MESSAGE,
       uniqueConflictCode: EVENT_CODE_CONFLICT_CODE,
     },
+  );
+}
+
+export async function transitionEventStatus(
+  eventId: string,
+  nextStatus: EventStatus,
+): Promise<TransitionEventStatusResult> {
+  return withPrismaErrorMapping(() =>
+    prisma.$transaction(async (tx) => {
+      const existing = await lockActiveEventForUpdate(tx, eventId);
+      if (!existing) {
+        return { status: 'not_found' };
+      }
+
+      const allowedTargets = ALLOWED_STATUS_TRANSITIONS[existing.status];
+      if (!allowedTargets.includes(nextStatus)) {
+        return { status: 'invalid_transition', from: existing.status, to: nextStatus };
+      }
+
+      const confirmedTickets = await sumConfirmedBookingTickets(tx, eventId);
+      if (
+        existing.totalSeats < 1 ||
+        existing.availableSeats < 0 ||
+        existing.totalSeats !== existing.availableSeats + confirmedTickets
+      ) {
+        return { status: 'inventory_violation' };
+      }
+
+      if (nextStatus === EventStatus.PUBLISHED && existing.eventDateTime.getTime() <= Date.now()) {
+        return { status: 'past_date' };
+      }
+
+      const updatedEvent = await tx.event.update({
+        where: { id: eventId },
+        data: { status: nextStatus },
+      });
+
+      return { status: 'updated', event: updatedEvent };
+    }),
   );
 }

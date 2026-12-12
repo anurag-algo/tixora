@@ -1,7 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import type { Event, EventStatus } from '@prisma/client';
 import { AppError } from '../../utils/AppError.js';
-import { createEventRecord, updateEventWithCapacityLock } from './events.repository.js';
+import {
+  createEventRecord,
+  transitionEventStatus,
+  updateEventWithCapacityLock,
+} from './events.repository.js';
 import type { CreateEventInput, UpdateEventInput } from './events.schema.js';
 
 export interface PublicEventDto {
@@ -96,6 +100,35 @@ export async function updateEvent(
       409,
       'INSUFFICIENT_CAPACITY',
     );
+  }
+
+  return toPublicEventDto(result.event);
+}
+
+export async function updateEventStatus(
+  eventId: string,
+  nextStatus: EventStatus,
+): Promise<PublicEventDto> {
+  const result = await transitionEventStatus(eventId, nextStatus);
+
+  if (result.status === 'not_found') {
+    throw createEventNotFoundError();
+  }
+
+  if (result.status === 'invalid_transition') {
+    throw new AppError(
+      `Cannot transition event status from ${result.from} to ${result.to}`,
+      409,
+      'INVALID_STATUS_TRANSITION',
+    );
+  }
+
+  if (result.status === 'inventory_violation') {
+    throw new AppError('Event inventory invariant violated', 409, 'INVENTORY_INVARIANT_VIOLATION');
+  }
+
+  if (result.status === 'past_date') {
+    throw new AppError('Cannot publish an event with a past date', 409, 'EVENT_DATE_IN_PAST');
   }
 
   return toPublicEventDto(result.event);

@@ -3,8 +3,17 @@ import { Router } from 'express';
 import { authenticate } from '../../middleware/authenticate.js';
 import { authorizeRoles } from '../../middleware/authorize.js';
 import { validateBody, validateParams } from '../../middleware/validateRequest.js';
-import { createEventController, updateEventController } from './events.controller.js';
-import { createEventSchema, eventIdParamsSchema, updateEventSchema } from './events.schema.js';
+import {
+  createEventController,
+  updateEventController,
+  updateEventStatusController,
+} from './events.controller.js';
+import {
+  createEventSchema,
+  eventIdParamsSchema,
+  updateEventSchema,
+  updateEventStatusSchema,
+} from './events.schema.js';
 
 export const eventsRouter = Router();
 
@@ -16,4 +25,10 @@ eventsRouter.put(
   validateParams(eventIdParamsSchema),
   validateBody(updateEventSchema),
   updateEventController,
+);
+eventsRouter.patch(
+  '/:id/status',
+  validateParams(eventIdParamsSchema),
+  validateBody(updateEventStatusSchema),
+  updateEventStatusController,
 );

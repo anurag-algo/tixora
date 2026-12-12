@@ -1,3 +1,4 @@
+import { EventStatus } from '@prisma/client';
 import { z } from 'zod';
 
 export const eventCodeSchema = z
@@ -64,5 +65,15 @@ export const updateEventSchema = createEventSchema
     message: 'At least one updatable field is required',
   });
 
+export const updateEventStatusSchema = z.object({
+  status: z.enum([
+    EventStatus.DRAFT,
+    EventStatus.PUBLISHED,
+    EventStatus.CANCELLED,
+    EventStatus.COMPLETED,
+  ]),
+});
+
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+export type UpdateEventStatusInput = z.infer<typeof updateEventStatusSchema>;

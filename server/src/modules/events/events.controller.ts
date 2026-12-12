@@ -1,8 +1,12 @@
 import type { Request, Response } from 'express';
 import { sendSuccess } from '../../utils/apiResponse.js';
 import { requireAuthenticatedUser } from '../../utils/authorization.js';
-import type { CreateEventInput, UpdateEventInput } from './events.schema.js';
-import { createEvent, updateEvent } from './events.service.js';
+import type {
+  CreateEventInput,
+  UpdateEventInput,
+  UpdateEventStatusInput,
+} from './events.schema.js';
+import { createEvent, updateEvent, updateEventStatus } from './events.service.js';
 
 export async function createEventController(
   req: Request<Record<string, never>, unknown, CreateEventInput>,
@@ -21,4 +25,13 @@ export async function updateEventController(
   const event = await updateEvent(req.params.id, req.body);
 
   sendSuccess(res, 200, 'Event updated successfully', { event });
+}
+
+export async function updateEventStatusController(
+  req: Request<{ id: string }, unknown, UpdateEventStatusInput>,
+  res: Response,
+): Promise<void> {
+  const event = await updateEventStatus(req.params.id, req.body.status);
+
+  sendSuccess(res, 200, 'Event status updated successfully', { event });
 }
