@@ -4,7 +4,7 @@ import { authenticate } from '../../middleware/authenticate.js';
 import { authorizeRoles } from '../../middleware/authorize.js';
 import { validateBody, validateParams, validateQuery } from '../../middleware/validateRequest.js';
 import { createBookingController } from '../bookings/bookings.controller.js';
-import { bookingEventIdParamsSchema, createBookingSchema } from '../bookings/bookings.schema.js';
+import { createBookingSchema } from '../bookings/bookings.schema.js';
 import {
   archiveEventController,
   createEventController,
@@ -37,7 +37,7 @@ eventsRouter.get('/:id', validateParams(eventIdParamsSchema), getEventDetailsCon
 eventsRouter.post(
   '/:id/book',
   ...requireCustomer,
-  validateParams(bookingEventIdParamsSchema),
+  validateParams(eventIdParamsSchema),
   validateBody(createBookingSchema),
   createBookingController,
 );

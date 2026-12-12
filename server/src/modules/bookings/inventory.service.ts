@@ -28,15 +28,10 @@ interface LockedBookableEventRow {
   hasStarted: boolean;
 }
 
-/**
- * Lock the target event row (`FOR UPDATE`), validate booking eligibility and invariant against DB time,
- * and decrement available seats using the caller's transaction client.
- */
-export async function reserveEventTickets(
+async function lockEventForBooking(
   tx: Prisma.TransactionClient,
   eventId: string,
-  ticketCount: number,
-): Promise<ReservedEventSnapshot> {
+): Promise<LockedBookableEventRow | null> {
   const rows = await tx.$queryRaw<LockedBookableEventRow[]>`
     SELECT
       id,
@@ -56,7 +51,14 @@ export async function reserveEventTickets(
     FOR UPDATE
   `;
 
-  const lockedEvent = rows[0];
+  return rows[0] ?? null;
+}
+
+async function assertEventCanFulfillBooking(
+  tx: Prisma.TransactionClient,
+  lockedEvent: LockedBookableEventRow | null,
+  ticketCount: number,
+): Promise<LockedBookableEventRow> {
   if (!lockedEvent || lockedEvent.deletedAt !== null) {
     throw new AppError('Event not found', 404, 'EVENT_NOT_FOUND');
   }
@@ -71,7 +73,7 @@ export async function reserveEventTickets(
 
   const confirmedAggregate = await tx.booking.aggregate({
     where: {
-      eventId,
+      eventId: lockedEvent.id,
       status: BookingStatus.CONFIRMED,
     },
     _sum: {
@@ -94,21 +96,36 @@ export async function reserveEventTickets(
     throw new AppError('Insufficient tickets available', 409, 'INSUFFICIENT_SEATS');
   }
 
+  return lockedEvent;
+}
+
+/**
+ * Lock the target event row (`FOR UPDATE`), validate booking eligibility and invariant against DB time,
+ * and decrement available seats using the caller's transaction client.
+ */
+export async function reserveEventTickets(
+  tx: Prisma.TransactionClient,
+  eventId: string,
+  ticketCount: number,
+): Promise<ReservedEventSnapshot> {
+  const lockedRow = await lockEventForBooking(tx, eventId);
+  const validEvent = await assertEventCanFulfillBooking(tx, lockedRow, ticketCount);
+
   await tx.event.update({
-    where: { id: eventId },
+    where: { id: validEvent.id },
     data: {
-      availableSeats: lockedEvent.availableSeats - ticketCount,
+      availableSeats: validEvent.availableSeats - ticketCount,
     },
   });
 
   return {
-    id: lockedEvent.id,
-    code: lockedEvent.code,
-    name: lockedEvent.name,
-    venue: lockedEvent.venue,
-    category: lockedEvent.category,
-    eventDateTime: lockedEvent.eventDateTime,
-    ticketPricePaise: lockedEvent.ticketPricePaise,
-    status: lockedEvent.status,
+    id: validEvent.id,
+    code: validEvent.code,
+    name: validEvent.name,
+    venue: validEvent.venue,
+    category: validEvent.category,
+    eventDateTime: validEvent.eventDateTime,
+    ticketPricePaise: validEvent.ticketPricePaise,
+    status: validEvent.status,
   };
 }

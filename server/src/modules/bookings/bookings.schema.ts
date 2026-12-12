@@ -1,9 +1,5 @@
 import { z } from 'zod';
 
-export const bookingEventIdParamsSchema = z.object({
-  id: z.string().uuid('Invalid event ID format'),
-});
-
 export const createBookingSchema = z.object({
   ticketCount: z
     .number()
