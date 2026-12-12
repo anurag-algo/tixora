@@ -177,7 +177,13 @@ describe('POST /api/v1/events/:id/book', () => {
   it('rejects insufficient available seats without altering inventory or creating a booking', async () => {
     const { user: admin } = await createUserAndToken('admin@example.com', Role.ADMIN);
     const { token: userToken } = await createUserAndToken('buyer@example.com', Role.USER);
-    const event = await createEventRecord(admin.id, { totalSeats: 10, availableSeats: 3 });
+    const event = await createEventRecord(admin.id, { totalSeats: 10 });
+
+    const seedBookingRes = await request(app)
+      .post(`${EVENTS_ENDPOINT}/${event.id}/book`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ ticketCount: 7 });
+    expect(seedBookingRes.status).toBe(201);
 
     const res = await request(app)
       .post(`${EVENTS_ENDPOINT}/${event.id}/book`)
@@ -191,7 +197,7 @@ describe('POST /api/v1/events/:id/book', () => {
     expect(refreshed.availableSeats).toBe(3);
 
     const bookingsCount = await prisma.booking.count({ where: { eventId: event.id } });
-    expect(bookingsCount).toBe(0);
+    expect(bookingsCount).toBe(1);
   });
 
   it('computes BIGINT paise snapshots server-side, ignores client price/status/user overrides, generates unique booking references, and preserves inventory invariant', async () => {

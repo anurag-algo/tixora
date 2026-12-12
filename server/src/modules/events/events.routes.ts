@@ -3,6 +3,8 @@ import { Router } from 'express';
 import { authenticate } from '../../middleware/authenticate.js';
 import { authorizeRoles } from '../../middleware/authorize.js';
 import { validateBody, validateParams, validateQuery } from '../../middleware/validateRequest.js';
+import { createBookingController } from '../bookings/bookings.controller.js';
+import { bookingEventIdParamsSchema, createBookingSchema } from '../bookings/bookings.schema.js';
 import {
   archiveEventController,
   createEventController,
@@ -24,11 +26,21 @@ import {
 export const eventsRouter = Router();
 
 const requireAdmin = [authenticate, authorizeRoles(Role.ADMIN)];
+const requireCustomer = [authenticate, authorizeRoles(Role.USER)];
 
 // Public discovery routes (/search must stay before /:id)
 eventsRouter.get('/', validateQuery(listEventsQuerySchema), listEventsController);
 eventsRouter.get('/search', validateQuery(searchEventsQuerySchema), searchEventsController);
 eventsRouter.get('/:id', validateParams(eventIdParamsSchema), getEventDetailsController);
+
+// Authenticated customer booking route
+eventsRouter.post(
+  '/:id/book',
+  ...requireCustomer,
+  validateParams(bookingEventIdParamsSchema),
+  validateBody(createBookingSchema),
+  createBookingController,
+);
 
 // Admin event management routes
 eventsRouter.post('/', ...requireAdmin, validateBody(createEventSchema), createEventController);
