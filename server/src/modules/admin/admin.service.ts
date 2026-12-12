@@ -1,4 +1,5 @@
-import { type BookingStatus, EventStatus, type Role } from '@prisma/client';
+import { BookingStatus, EventStatus, type Role } from '@prisma/client';
+import { AppError } from '../../utils/AppError.js';
 import { buildPaginationMetadata, type PaginationMetadata } from '../../utils/pagination.js';
 import {
   toBookingEventSummaryDto,
@@ -7,7 +8,11 @@ import {
 import { summarizeBookingsByEventId, summarizeBookingStatusGroups } from './admin.domain.js';
 import * as adminRepository from './admin.repository.js';
 import type { AdminBookingWithRelationsRecord } from './admin.repository.js';
-import type { AdminBookingsQueryInput, AdminEventsQueryInput } from './admin.schema.js';
+import type {
+  AdminBookingsQueryInput,
+  AdminEventBookingsQueryInput,
+  AdminEventsQueryInput,
+} from './admin.schema.js';
 
 export interface AdminDashboardDto {
   events: {
@@ -86,6 +91,28 @@ export interface AdminBookingListItemDto {
 
 export interface PaginatedAdminBookingsResponse {
   bookings: AdminBookingListItemDto[];
+  pagination: PaginationMetadata;
+}
+
+export interface AdminEventReportBookingItemDto {
+  id: string;
+  bookingReference: string;
+  eventId: string;
+  userId: string;
+  ticketCount: number;
+  unitPrice: string;
+  totalPrice: string;
+  status: BookingStatus;
+  cancelledAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  customer: AdminBookingCustomerSummaryDto;
+}
+
+export interface AdminEventBookingReportResponse {
+  event: Omit<AdminEventListItemDto, 'bookingSummary'>;
+  summary: AdminEventBookingSummaryDto & { filteredTicketTotal: number };
+  bookings: AdminEventReportBookingItemDto[];
   pagination: PaginationMetadata;
 }
 
@@ -215,5 +242,71 @@ export async function listAdminBookings(
   return {
     bookings: bookings.map(toAdminBookingListItemDto),
     pagination: buildPaginationMetadata(query.page, query.limit, totalItems),
+  };
+}
+
+export async function getAdminEventBookingReport(
+  eventId: string,
+  query: AdminEventBookingsQueryInput,
+): Promise<AdminEventBookingReportResponse> {
+  const report = await adminRepository.findAdminEventBookingReport(eventId, query);
+  if (!report) {
+    throw new AppError('Event not found', 404, 'EVENT_NOT_FOUND');
+  }
+
+  const summary = summarizeBookingStatusGroups(report.bookingGroups);
+  const filteredTicketTotal =
+    query.status === BookingStatus.CONFIRMED
+      ? summary.confirmedTickets
+      : query.status === BookingStatus.CANCELLED
+        ? summary.cancelledTickets
+        : summary.confirmedTickets + summary.cancelledTickets;
+
+  return {
+    event: {
+      id: report.event.id,
+      code: report.event.code,
+      name: report.event.name,
+      venue: report.event.venue,
+      category: report.event.category,
+      eventDateTime: report.event.eventDateTime.toISOString(),
+      ticketPrice: report.event.ticketPricePaise.toString(),
+      totalSeats: report.event.totalSeats,
+      availableSeats: report.event.availableSeats,
+      status: report.event.status,
+      isArchived: report.event.deletedAt !== null,
+      deletedAt: report.event.deletedAt ? report.event.deletedAt.toISOString() : null,
+      createdAt: report.event.createdAt.toISOString(),
+      updatedAt: report.event.updatedAt.toISOString(),
+    },
+    summary: {
+      totalBookings: summary.totalBookings,
+      confirmedBookings: summary.confirmedBookings,
+      cancelledBookings: summary.cancelledBookings,
+      confirmedTickets: summary.confirmedTickets,
+      cancelledTickets: summary.cancelledTickets,
+      confirmedBookingValuePaise: summary.confirmedBookingValuePaise.toString(),
+      filteredTicketTotal,
+    },
+    bookings: report.bookings.map((booking) => ({
+      id: booking.id,
+      bookingReference: booking.bookingReference,
+      eventId: booking.eventId,
+      userId: booking.userId,
+      ticketCount: booking.ticketCount,
+      unitPrice: booking.unitPricePaise.toString(),
+      totalPrice: booking.totalPricePaise.toString(),
+      status: booking.status,
+      cancelledAt: booking.cancelledAt ? booking.cancelledAt.toISOString() : null,
+      createdAt: booking.createdAt.toISOString(),
+      updatedAt: booking.updatedAt.toISOString(),
+      customer: {
+        id: booking.user.id,
+        name: booking.user.name,
+        email: booking.user.email,
+        role: booking.user.role,
+      },
+    })),
+    pagination: buildPaginationMetadata(query.page, query.limit, report.totalItems),
   };
 }

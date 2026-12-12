@@ -46,5 +46,11 @@ export const adminBookingsQuerySchema = z
     },
   );
 
+export const adminEventBookingsQuerySchema = z.object({
+  ...paginationQueryFields,
+  status: z.enum([BookingStatus.CONFIRMED, BookingStatus.CANCELLED]).optional(),
+});
+
 export type AdminEventsQueryInput = z.infer<typeof adminEventsQuerySchema>;
 export type AdminBookingsQueryInput = z.infer<typeof adminBookingsQuerySchema>;
+export type AdminEventBookingsQueryInput = z.infer<typeof adminEventBookingsQuerySchema>;

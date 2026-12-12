@@ -3,7 +3,11 @@ import { prisma } from '../../lib/prisma.js';
 import { withPrismaErrorMapping } from '../../utils/prismaErrors.js';
 import { BOOKING_EVENT_SUMMARY_SELECT } from '../bookings/bookings.repository.js';
 import { buildEventOrderBy } from '../events/events.domain.js';
-import type { AdminBookingsQueryInput, AdminEventsQueryInput } from './admin.schema.js';
+import type {
+  AdminBookingsQueryInput,
+  AdminEventBookingsQueryInput,
+  AdminEventsQueryInput,
+} from './admin.schema.js';
 
 export const ADMIN_EVENT_LIST_SELECT = {
   id: true,
@@ -159,6 +163,60 @@ export async function findAdminBookings(query: AdminBookingsQueryInput) {
     return {
       bookings,
       totalItems,
+    };
+  });
+}
+
+export async function findAdminEventBookingReport(
+  eventId: string,
+  query: AdminEventBookingsQueryInput,
+) {
+  return withPrismaErrorMapping(async () => {
+    const event = await prisma.event.findUnique({
+      where: { id: eventId },
+      select: ADMIN_EVENT_LIST_SELECT,
+    });
+
+    if (!event) {
+      return null;
+    }
+
+    const where: Prisma.BookingWhereInput = {
+      eventId,
+      ...(query.status !== undefined ? { status: query.status } : {}),
+    };
+
+    const [bookings, totalItems, bookingGroups] = await Promise.all([
+      prisma.booking.findMany({
+        where,
+        include: {
+          user: {
+            select: ADMIN_BOOKING_CUSTOMER_SELECT,
+          },
+        },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: (query.page - 1) * query.limit,
+        take: query.limit,
+      }),
+      prisma.booking.count({ where }),
+      prisma.booking.groupBy({
+        by: ['status'],
+        where: { eventId },
+        _count: {
+          _all: true,
+        },
+        _sum: {
+          ticketCount: true,
+          totalPricePaise: true,
+        },
+      }),
+    ]);
+
+    return {
+      event,
+      bookings,
+      totalItems,
+      bookingGroups,
     };
   });
 }
