@@ -52,6 +52,20 @@ export interface PaginatedBookingsResponse {
   pagination: PaginationMetadata;
 }
 
+export function toBookingEventSummaryDto(
+  event: BookingWithEventRecord['event'],
+): BookingEventSummaryDto {
+  return {
+    id: event.id,
+    code: event.code,
+    name: event.name,
+    venue: event.venue,
+    category: event.category,
+    eventDateTime: event.eventDateTime.toISOString(),
+    status: event.status,
+  };
+}
+
 export function toBookingDetailsDto(booking: BookingWithEventRecord): BookingDetailsDto {
   return {
     id: booking.id,
@@ -65,15 +79,7 @@ export function toBookingDetailsDto(booking: BookingWithEventRecord): BookingDet
     cancelledAt: booking.cancelledAt ? booking.cancelledAt.toISOString() : null,
     createdAt: booking.createdAt.toISOString(),
     updatedAt: booking.updatedAt.toISOString(),
-    event: {
-      id: booking.event.id,
-      code: booking.event.code,
-      name: booking.event.name,
-      venue: booking.event.venue,
-      category: booking.event.category,
-      eventDateTime: booking.event.eventDateTime.toISOString(),
-      status: booking.event.status,
-    },
+    event: toBookingEventSummaryDto(booking.event),
   };
 }
 

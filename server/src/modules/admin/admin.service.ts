@@ -1,6 +1,9 @@
 import { type BookingStatus, EventStatus, type Role } from '@prisma/client';
 import { buildPaginationMetadata, type PaginationMetadata } from '../../utils/pagination.js';
-import type { BookingEventSummaryDto } from '../bookings/bookings.service.js';
+import {
+  toBookingEventSummaryDto,
+  type BookingEventSummaryDto,
+} from '../bookings/bookings.service.js';
 import { summarizeBookingsByEventId, summarizeBookingStatusGroups } from './admin.domain.js';
 import * as adminRepository from './admin.repository.js';
 import type { AdminBookingWithRelationsRecord } from './admin.repository.js';
@@ -110,15 +113,7 @@ function toAdminBookingListItemDto(
     cancelledAt: booking.cancelledAt ? booking.cancelledAt.toISOString() : null,
     createdAt: booking.createdAt.toISOString(),
     updatedAt: booking.updatedAt.toISOString(),
-    event: {
-      id: booking.event.id,
-      code: booking.event.code,
-      name: booking.event.name,
-      venue: booking.event.venue,
-      category: booking.event.category,
-      eventDateTime: booking.event.eventDateTime.toISOString(),
-      status: booking.event.status,
-    },
+    event: toBookingEventSummaryDto(booking.event),
     customer: {
       id: booking.user.id,
       name: booking.user.name,
