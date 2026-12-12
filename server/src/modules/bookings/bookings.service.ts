@@ -1,11 +1,14 @@
 import { BookingStatus, type EventStatus } from '@prisma/client';
-import { calculateBookingTotalPricePaise, generateBookingReference } from './bookings.domain.js';
+import { prisma } from '../../lib/prisma.js';
+import { AppError } from '../../utils/AppError.js';
 import {
-  createBookingRecord,
-  runBookingTransaction,
-  type BookingWithEventRecord,
-} from './bookings.repository.js';
-import { reserveEventTickets } from './inventory.service.js';
+  calculateBookingTotalPricePaise,
+  computeBookingRequestHash,
+  generateBookingReference,
+} from './bookings.domain.js';
+import * as bookingsRepository from './bookings.repository.js';
+import type { BookingWithEventRecord } from './bookings.repository.js';
+import { lockEventForBooking, reserveLockedEventTickets } from './inventory.service.js';
 
 export interface BookingEventSummaryDto {
   id: string;
@@ -29,6 +32,11 @@ export interface BookingDetailsDto {
   createdAt: string;
   updatedAt: string;
   event: BookingEventSummaryDto;
+}
+
+export interface CreateBookingResult {
+  booking: BookingDetailsDto;
+  replayed: boolean;
 }
 
 export function toBookingDetailsDto(booking: BookingWithEventRecord): BookingDetailsDto {
@@ -55,26 +63,104 @@ export function toBookingDetailsDto(booking: BookingWithEventRecord): BookingDet
   };
 }
 
+function resolveIdempotentConflict(
+  existingRequestHash: string,
+  incomingRequestHash: string,
+  existingBooking: BookingWithEventRecord,
+): CreateBookingResult {
+  if (existingRequestHash !== incomingRequestHash) {
+    throw new AppError(
+      'Idempotency key has already been used for a different request',
+      409,
+      'IDEMPOTENCY_KEY_CONFLICT',
+    );
+  }
+
+  return {
+    booking: toBookingDetailsDto(existingBooking),
+    replayed: true,
+  };
+}
+
 export async function createBooking(
   userId: string,
   eventId: string,
   ticketCount: number,
-): Promise<BookingDetailsDto> {
-  const booking = await runBookingTransaction(async (tx) => {
-    const reservedEvent = await reserveEventTickets(tx, eventId, ticketCount);
-    const unitPricePaise = reservedEvent.ticketPricePaise;
-    const totalPricePaise = calculateBookingTotalPricePaise(unitPricePaise, ticketCount);
+  idempotencyKey?: string,
+): Promise<CreateBookingResult> {
+  const requestHash =
+    idempotencyKey !== undefined ? computeBookingRequestHash(eventId, ticketCount) : undefined;
 
-    return createBookingRecord(tx, {
-      bookingReference: generateBookingReference(),
-      eventId,
-      userId,
-      ticketCount,
-      unitPricePaise,
-      totalPricePaise,
-      status: BookingStatus.CONFIRMED,
-    });
+  return bookingsRepository.runWithMappedPrismaErrors(async () => {
+    try {
+      return await bookingsRepository.runBookingTransaction(async (tx) => {
+        // Always acquire the event row lock first to preserve lock ordering under concurrency.
+        const lockedEvent = await lockEventForBooking(tx, eventId);
+
+        if (idempotencyKey !== undefined && requestHash !== undefined) {
+          const existingRecord = await bookingsRepository.findIdempotencyRecord(
+            tx,
+            userId,
+            idempotencyKey,
+          );
+          if (existingRecord) {
+            return resolveIdempotentConflict(
+              existingRecord.requestHash,
+              requestHash,
+              existingRecord.booking,
+            );
+          }
+        }
+
+        const reservedEvent = await reserveLockedEventTickets(tx, lockedEvent, ticketCount);
+        const unitPricePaise = reservedEvent.ticketPricePaise;
+        const totalPricePaise = calculateBookingTotalPricePaise(unitPricePaise, ticketCount);
+
+        const booking = await bookingsRepository.createBookingRecord(tx, {
+          bookingReference: generateBookingReference(),
+          eventId,
+          userId,
+          ticketCount,
+          unitPricePaise,
+          totalPricePaise,
+          status: BookingStatus.CONFIRMED,
+        });
+
+        if (idempotencyKey !== undefined && requestHash !== undefined) {
+          await bookingsRepository.createIdempotencyRecord(tx, {
+            userId,
+            key: idempotencyKey,
+            requestHash,
+            bookingId: booking.id,
+          });
+        }
+
+        return {
+          booking: toBookingDetailsDto(booking),
+          replayed: false,
+        };
+      });
+    } catch (error) {
+      if (
+        idempotencyKey !== undefined &&
+        requestHash !== undefined &&
+        bookingsRepository.isUniqueConstraintError(error)
+      ) {
+        const existingRecord = await bookingsRepository.findIdempotencyRecord(
+          prisma,
+          userId,
+          idempotencyKey,
+        );
+        if (existingRecord) {
+          return resolveIdempotentConflict(
+            existingRecord.requestHash,
+            requestHash,
+            existingRecord.booking,
+          );
+        }
+      }
+
+      throw error;
+    }
   });
-
-  return toBookingDetailsDto(booking);
 }

@@ -13,7 +13,7 @@ export interface ReservedEventSnapshot {
   status: EventStatus;
 }
 
-interface LockedBookableEventRow {
+export interface LockedBookableEventRow {
   id: string;
   code: string;
   name: string;
@@ -28,7 +28,10 @@ interface LockedBookableEventRow {
   hasStarted: boolean;
 }
 
-async function lockEventForBooking(
+/**
+ * Acquire a row-level `FOR UPDATE` lock on the target event inside the caller's transaction.
+ */
+export async function lockEventForBooking(
   tx: Prisma.TransactionClient,
   eventId: string,
 ): Promise<LockedBookableEventRow | null> {
@@ -100,15 +103,14 @@ async function assertEventCanFulfillBooking(
 }
 
 /**
- * Lock the target event row (`FOR UPDATE`), validate booking eligibility and invariant against DB time,
- * and decrement available seats using the caller's transaction client.
+ * Validate a pre-locked event row against DB time and inventory invariant, then decrement seats
+ * atomically using the caller's transaction client.
  */
-export async function reserveEventTickets(
+export async function reserveLockedEventTickets(
   tx: Prisma.TransactionClient,
-  eventId: string,
+  lockedRow: LockedBookableEventRow | null,
   ticketCount: number,
 ): Promise<ReservedEventSnapshot> {
-  const lockedRow = await lockEventForBooking(tx, eventId);
   const validEvent = await assertEventCanFulfillBooking(tx, lockedRow, ticketCount);
 
   await tx.event.update({
@@ -128,4 +130,16 @@ export async function reserveEventTickets(
     ticketPricePaise: validEvent.ticketPricePaise,
     status: validEvent.status,
   };
+}
+
+/**
+ * Lock the target event row (`FOR UPDATE`) and decrement available seats in one step.
+ */
+export async function reserveEventTickets(
+  tx: Prisma.TransactionClient,
+  eventId: string,
+  ticketCount: number,
+): Promise<ReservedEventSnapshot> {
+  const lockedRow = await lockEventForBooking(tx, eventId);
+  return reserveLockedEventTickets(tx, lockedRow, ticketCount);
 }

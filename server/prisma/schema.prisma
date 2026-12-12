@@ -29,11 +29,12 @@ model User {
   email        String        @unique
   passwordHash String        @map("password_hash")
   role         Role          @default(USER)
-  createdAt    DateTime      @default(now()) @map("created_at")
-  updatedAt    DateTime      @updatedAt @map("updated_at")
+  createdAt    DateTime            @default(now()) @map("created_at")
+  updatedAt    DateTime            @updatedAt @map("updated_at")
   sessions     AuthSession[]
   events       Event[]
   bookings     Booking[]
+  idempotencyRecords IdempotencyRecord[]
 
   @@map("users")
 }
@@ -97,10 +98,27 @@ model Booking {
   createdAt        DateTime      @default(now()) @map("created_at")
   updatedAt        DateTime      @updatedAt @map("updated_at")
 
-  event Event @relation(fields: [eventId], references: [id], onDelete: Restrict)
-  user  User  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  event              Event               @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  user               User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  idempotencyRecords IdempotencyRecord[]
 
   @@index([eventId, status])
   @@index([userId])
   @@map("bookings")
+}
+
+model IdempotencyRecord {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  key         String
+  requestHash String   @map("request_hash")
+  bookingId   String   @map("booking_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@index([bookingId])
+  @@map("idempotency_records")
 }
