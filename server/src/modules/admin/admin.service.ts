@@ -1,6 +1,6 @@
 import { EventStatus } from '@prisma/client';
 import { buildPaginationMetadata, type PaginationMetadata } from '../../utils/pagination.js';
-import { summarizeBookingStatusGroups, type BookingStatusGroupRow } from './admin.domain.js';
+import { summarizeBookingsByEventId, summarizeBookingStatusGroups } from './admin.domain.js';
 import * as adminRepository from './admin.repository.js';
 import type { AdminEventsQueryInput } from './admin.schema.js';
 
@@ -56,6 +56,15 @@ export interface PaginatedAdminEventsResponse {
   pagination: PaginationMetadata;
 }
 
+const EMPTY_EVENT_BOOKING_SUMMARY: AdminEventBookingSummaryDto = {
+  totalBookings: 0,
+  confirmedBookings: 0,
+  cancelledBookings: 0,
+  confirmedTickets: 0,
+  cancelledTickets: 0,
+  confirmedBookingValuePaise: '0',
+};
+
 export async function getAdminDashboard(): Promise<AdminDashboardDto> {
   const { eventsByStatus, archivedEventsCount, bookingsByStatus } =
     await adminRepository.fetchAdminDashboardAggregates();
@@ -102,18 +111,10 @@ export async function listAdminEvents(
   const { events, totalItems, bookingGroups } =
     await adminRepository.findAdminEventsWithBookingSummaries(query);
 
-  const groupsByEventId = new Map<string, BookingStatusGroupRow[]>();
-  for (const group of bookingGroups) {
-    const existing = groupsByEventId.get(group.eventId);
-    if (existing) {
-      existing.push(group);
-    } else {
-      groupsByEventId.set(group.eventId, [group]);
-    }
-  }
+  const summaryByEventId = summarizeBookingsByEventId(bookingGroups);
 
   const mappedEvents: AdminEventListItemDto[] = events.map((event) => {
-    const summary = summarizeBookingStatusGroups(groupsByEventId.get(event.id) ?? []);
+    const summary = summaryByEventId.get(event.id);
     return {
       id: event.id,
       code: event.code,
@@ -129,14 +130,16 @@ export async function listAdminEvents(
       deletedAt: event.deletedAt ? event.deletedAt.toISOString() : null,
       createdAt: event.createdAt.toISOString(),
       updatedAt: event.updatedAt.toISOString(),
-      bookingSummary: {
-        totalBookings: summary.totalBookings,
-        confirmedBookings: summary.confirmedBookings,
-        cancelledBookings: summary.cancelledBookings,
-        confirmedTickets: summary.confirmedTickets,
-        cancelledTickets: summary.cancelledTickets,
-        confirmedBookingValuePaise: summary.confirmedBookingValuePaise.toString(),
-      },
+      bookingSummary: summary
+        ? {
+            totalBookings: summary.totalBookings,
+            confirmedBookings: summary.confirmedBookings,
+            cancelledBookings: summary.cancelledBookings,
+            confirmedTickets: summary.confirmedTickets,
+            cancelledTickets: summary.cancelledTickets,
+            confirmedBookingValuePaise: summary.confirmedBookingValuePaise.toString(),
+          }
+        : EMPTY_EVENT_BOOKING_SUMMARY,
     };
   });
 

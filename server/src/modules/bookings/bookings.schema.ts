@@ -1,5 +1,6 @@
 import { BookingStatus } from '@prisma/client';
 import { z } from 'zod';
+import { paginationQueryFields } from '../../utils/pagination.js';
 
 export const bookingIdParamsSchema = z.object({
   id: z.string().uuid('Invalid booking ID format'),
@@ -14,13 +15,7 @@ export const createBookingSchema = z.object({
 });
 
 export const listMyBookingsQuerySchema = z.object({
-  page: z.coerce.number().int().min(1, 'Page must be at least 1').default(1),
-  limit: z.coerce
-    .number()
-    .int()
-    .min(1, 'Limit must be at least 1')
-    .max(100, 'Limit must be at most 100')
-    .default(10),
+  ...paginationQueryFields,
   status: z.enum([BookingStatus.CONFIRMED, BookingStatus.CANCELLED]).optional(),
 });
 

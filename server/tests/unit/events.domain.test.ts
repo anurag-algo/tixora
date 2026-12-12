@@ -35,5 +35,6 @@ describe('events.domain', () => {
       { id: 'asc' },
     ]);
     expect(buildEventOrderBy('name', 'asc')).toEqual([{ name: 'asc' }, { id: 'asc' }]);
+    expect(buildEventOrderBy('createdAt', 'desc')).toEqual([{ createdAt: 'desc' }, { id: 'asc' }]);
   });
 });

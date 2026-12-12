@@ -53,3 +53,27 @@ export function summarizeBookingStatusGroups(
     confirmedBookingValuePaise,
   };
 }
+
+/**
+ * Summarize grouped booking rows keyed by `eventId` in O(N) time.
+ */
+export function summarizeBookingsByEventId(
+  rows: ReadonlyArray<BookingStatusGroupRow & { eventId: string }>,
+): Map<string, BookingAggregateSummary> {
+  const grouped = new Map<string, BookingStatusGroupRow[]>();
+  for (const row of rows) {
+    const existing = grouped.get(row.eventId);
+    if (existing) {
+      existing.push(row);
+    } else {
+      grouped.set(row.eventId, [row]);
+    }
+  }
+
+  const summaries = new Map<string, BookingAggregateSummary>();
+  for (const [eventId, eventRows] of grouped.entries()) {
+    summaries.set(eventId, summarizeBookingStatusGroups(eventRows));
+  }
+
+  return summaries;
+}
