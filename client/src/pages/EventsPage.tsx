@@ -2,7 +2,7 @@ import { useSearchParams } from 'react-router-dom';
 import { EventCard } from '../components/events/EventCard';
 import { EmptyState, ErrorState, EventGridSkeleton } from '../components/feedback/StateFeedback';
 import { PageContainer } from '../components/layout/PageContainer';
-import { Button } from '../components/ui/Button';
+import { PaginationControls } from '../components/ui/PaginationControls';
 import { EventFiltersPanel } from '../features/discovery/EventFiltersPanel';
 import { EventSearchBar, type EventSearchBarValues } from '../features/discovery/EventSearchBar';
 import {
@@ -126,31 +126,10 @@ export function EventsPage() {
                 ))}
               </div>
 
-              {pagination.totalPages > 1 && (
-                <div className="mt-gutter-xl flex items-center justify-between gap-gutter-md pt-gutter-lg border-t border-light-outline-variant/50">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={!pagination.hasPreviousPage}
-                    onClick={() =>
-                      commitFilters({ ...filters, page: Math.max(1, filters.page - 1) })
-                    }
-                  >
-                    Previous
-                  </Button>
-                  <span className="font-label text-label-md text-light-on-surface-variant tabular-nums">
-                    Page {pagination.page} of {pagination.totalPages}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={!pagination.hasNextPage}
-                    onClick={() => commitFilters({ ...filters, page: filters.page + 1 })}
-                  >
-                    Next
-                  </Button>
-                </div>
-              )}
+              <PaginationControls
+                pagination={pagination}
+                onPageChange={(nextPage) => commitFilters({ ...filters, page: nextPage })}
+              />
             </>
           )}
         </PageContainer>
