@@ -1,20 +1,30 @@
+import { Prisma } from '@prisma/client';
 import { describe, expect, it, vi } from 'vitest';
-import { withDeadlockRetry } from '../../src/modules/bookings/bookings.repository.js';
 import { AppError } from '../../src/utils/AppError.js';
+import { withDeadlockRetry } from '../../src/utils/transactionRetry.js';
 
 describe('withDeadlockRetry', () => {
   it('retries transient PostgreSQL deadlock errors (40P01) up to the bounded limit and succeeds', async () => {
     const deadlockError = Object.assign(new Error('deadlock detected'), { code: '40P01' });
+    const nestedCauseDeadlock = Object.assign(new Error('driver wrapper error'), {
+      cause: { code: '40P01' },
+    });
+    const prismaWriteConflict = new Prisma.PrismaClientKnownRequestError('write conflict', {
+      code: 'P2034',
+      clientVersion: '7.10.1',
+    });
+
     const operation = vi
       .fn<() => Promise<string>>()
       .mockRejectedValueOnce(deadlockError)
-      .mockRejectedValueOnce(deadlockError)
+      .mockRejectedValueOnce(nestedCauseDeadlock)
+      .mockRejectedValueOnce(prismaWriteConflict)
       .mockResolvedValueOnce('ok');
 
     const result = await withDeadlockRetry(operation, { maxRetries: 3, baseDelayMs: 1 });
 
     expect(result).toBe('ok');
-    expect(operation).toHaveBeenCalledTimes(3);
+    expect(operation).toHaveBeenCalledTimes(4);
   });
 
   it('rethrows after exceeding bounded retries and does not retry non-deadlock AppErrors', async () => {
