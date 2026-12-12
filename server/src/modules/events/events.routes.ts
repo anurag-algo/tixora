@@ -6,6 +6,7 @@ import { validateBody, validateParams, validateQuery } from '../../middleware/va
 import { createBookingController } from '../bookings/bookings.controller.js';
 import { createBookingSchema } from '../bookings/bookings.schema.js';
 import {
+  addEventSeatsController,
   archiveEventController,
   createEventController,
   getEventDetailsController,
@@ -15,6 +16,7 @@ import {
   updateEventStatusController,
 } from './events.controller.js';
 import {
+  addEventSeatsSchema,
   createEventSchema,
   eventIdParamsSchema,
   listEventsQuerySchema,
@@ -63,4 +65,11 @@ eventsRouter.delete(
   ...requireAdmin,
   validateParams(eventIdParamsSchema),
   archiveEventController,
+);
+eventsRouter.post(
+  '/:id/add-seats',
+  ...requireAdmin,
+  validateParams(eventIdParamsSchema),
+  validateBody(addEventSeatsSchema),
+  addEventSeatsController,
 );

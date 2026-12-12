@@ -3,6 +3,7 @@ import type { Event, EventStatus, Prisma } from '@prisma/client';
 import { AppError } from '../../utils/AppError.js';
 import { buildPaginationMetadata, type PaginationMetadata } from '../../utils/pagination.js';
 import {
+  addEventSeatsWithLock,
   archiveEventRecord,
   createEventRecord,
   findPublishedEventById,
@@ -281,4 +282,12 @@ export async function archiveEvent(eventId: string): Promise<PublicEventDto> {
   }
 
   return toPublicEventDto(result.event);
+}
+
+export async function addEventSeats(
+  eventId: string,
+  additionalSeats: number,
+): Promise<PublicEventDto> {
+  const updatedEvent = await addEventSeatsWithLock(eventId, additionalSeats);
+  return toPublicEventDto(updatedEvent);
 }

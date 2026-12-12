@@ -1,6 +1,8 @@
-import { BookingStatus, EventStatus, type Prisma } from '@prisma/client';
+import { BookingStatus, EventStatus, type Event, type Prisma } from '@prisma/client';
 import { AppError } from '../../utils/AppError.js';
 import { isEventInventoryConsistent } from '../events/events.domain.js';
+
+const DEFAULT_MAX_EVENT_CAPACITY = 1_000_000;
 
 export interface ReservedEventSnapshot {
   id: string;
@@ -167,6 +169,51 @@ export async function releaseLockedEventTickets(
     where: { id: activeEvent.id },
     data: {
       availableSeats: restoredAvailableSeats,
+    },
+  });
+}
+
+function assertEventCapacityModifiable(activeEvent: LockedBookableEventRow): void {
+  if (
+    activeEvent.status === EventStatus.CANCELLED ||
+    activeEvent.status === EventStatus.COMPLETED
+  ) {
+    throw new AppError(
+      `Cannot modify seat capacity for a ${activeEvent.status} event`,
+      409,
+      'EVENT_NOT_MODIFIABLE',
+    );
+  }
+}
+
+/**
+ * Increase both `totalSeats` and `availableSeats` equally on a pre-locked active event using
+ * the caller's transaction client.
+ */
+export async function addEventSeatsCapacity(
+  tx: Prisma.TransactionClient,
+  lockedRow: LockedBookableEventRow | null,
+  additionalSeats: number,
+  maxCapacity = DEFAULT_MAX_EVENT_CAPACITY,
+): Promise<Event> {
+  const activeEvent = assertActiveEventRow(lockedRow);
+  assertEventCapacityModifiable(activeEvent);
+  await assertLockedEventInventoryConsistent(tx, activeEvent);
+
+  const nextTotalSeats = activeEvent.totalSeats + additionalSeats;
+  if (nextTotalSeats > maxCapacity) {
+    throw new AppError(
+      `Total event seats cannot exceed ${maxCapacity}`,
+      400,
+      'MAX_CAPACITY_EXCEEDED',
+    );
+  }
+
+  return tx.event.update({
+    where: { id: activeEvent.id },
+    data: {
+      totalSeats: nextTotalSeats,
+      availableSeats: activeEvent.availableSeats + additionalSeats,
     },
   });
 }

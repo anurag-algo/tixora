@@ -3,6 +3,7 @@ import { getValidatedQuery } from '../../middleware/validateRequest.js';
 import { sendSuccess } from '../../utils/apiResponse.js';
 import { requireAuthenticatedUser } from '../../utils/authorization.js';
 import type {
+  AddEventSeatsInput,
   CreateEventInput,
   ListEventsQueryInput,
   SearchEventsQueryInput,
@@ -10,6 +11,7 @@ import type {
   UpdateEventStatusInput,
 } from './events.schema.js';
 import {
+  addEventSeats,
   archiveEvent,
   createEvent,
   getPublishedEventById,
@@ -77,4 +79,13 @@ export async function archiveEventController(
   const event = await archiveEvent(req.params.id);
 
   sendSuccess(res, 200, 'Event archived successfully', { event });
+}
+
+export async function addEventSeatsController(
+  req: Request<{ id: string }, unknown, AddEventSeatsInput>,
+  res: Response,
+): Promise<void> {
+  const event = await addEventSeats(req.params.id, req.body.additionalSeats);
+
+  sendSuccess(res, 200, 'Event seats added successfully', { event });
 }

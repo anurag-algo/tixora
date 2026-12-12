@@ -22,11 +22,21 @@ export const ticketPriceSchema = z
   .min(0, 'Ticket price cannot be negative')
   .max(Number.MAX_SAFE_INTEGER, 'Ticket price exceeds maximum supported value');
 
+export const MAX_EVENT_SEATS = 1_000_000;
+
 export const totalSeatsSchema = z
   .number()
   .int('Total seats must be an integer')
   .min(1, 'Total seats must be at least 1')
-  .max(1_000_000, 'Total seats exceeds maximum supported capacity');
+  .max(MAX_EVENT_SEATS, 'Total seats exceeds maximum supported capacity');
+
+export const addEventSeatsSchema = z.object({
+  additionalSeats: z
+    .number()
+    .int('Additional seats must be an integer')
+    .min(1, 'Additional seats must be at least 1')
+    .max(MAX_EVENT_SEATS, 'Additional seats exceeds maximum supported capacity'),
+});
 
 export const createEventSchema = z.object({
   code: eventCodeSchema.optional(),
@@ -150,5 +160,6 @@ export const searchEventsQuerySchema = listEventsQuerySchema
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 export type UpdateEventStatusInput = z.infer<typeof updateEventStatusSchema>;
+export type AddEventSeatsInput = z.infer<typeof addEventSeatsSchema>;
 export type ListEventsQueryInput = z.infer<typeof listEventsQuerySchema>;
 export type SearchEventsQueryInput = z.infer<typeof searchEventsQuerySchema>;

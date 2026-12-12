@@ -4,6 +4,7 @@ import {
   withPrismaErrorMapping,
   type PrismaErrorMappingOptions,
 } from '../../utils/prismaErrors.js';
+import { addEventSeatsCapacity, lockEventForBooking } from '../inventory/inventory.service.js';
 import {
   buildEventOrderBy,
   isEventInventoryConsistent,
@@ -317,6 +318,18 @@ export async function findPublishedEventById(
         ...PUBLISHED_ACTIVE_EVENT_WHERE,
       },
       select: PUBLIC_DISCOVERY_EVENT_SELECT,
+    }),
+  );
+}
+
+export async function addEventSeatsWithLock(
+  eventId: string,
+  additionalSeats: number,
+): Promise<Event> {
+  return withPrismaErrorMapping(() =>
+    prisma.$transaction(async (tx) => {
+      const lockedEvent = await lockEventForBooking(tx, eventId);
+      return addEventSeatsCapacity(tx, lockedEvent, additionalSeats);
     }),
   );
 }
