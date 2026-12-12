@@ -7,17 +7,29 @@ function createUnauthorizedError(): AppError {
   return new AppError('Authentication required', 401, 'UNAUTHORIZED');
 }
 
-function extractBearerToken(authorizationHeader: string | undefined): string | null {
+function extractBearerToken(authorizationHeader: string | undefined): string {
   if (!authorizationHeader) {
-    return null;
+    throw createUnauthorizedError();
   }
 
   const parts = authorizationHeader.trim().split(/\s+/);
   if (parts.length !== 2 || parts[0] !== 'Bearer' || !parts[1]) {
-    return null;
+    throw createUnauthorizedError();
   }
 
   return parts[1];
+}
+
+function verifySubjectFromToken(token: string): string {
+  try {
+    const claims = verifyAccessToken(token);
+    if (!claims.sub) {
+      throw createUnauthorizedError();
+    }
+    return claims.sub;
+  } catch {
+    throw createUnauthorizedError();
+  }
 }
 
 /**
@@ -29,28 +41,11 @@ export async function authenticate(
   next: NextFunction,
 ): Promise<void> {
   const token = extractBearerToken(req.headers.authorization);
-  if (!token) {
-    next(createUnauthorizedError());
-    return;
-  }
-
-  let userId: string;
-  try {
-    const claims = verifyAccessToken(token);
-    if (!claims.sub) {
-      next(createUnauthorizedError());
-      return;
-    }
-    userId = claims.sub;
-  } catch {
-    next(createUnauthorizedError());
-    return;
-  }
+  const userId = verifySubjectFromToken(token);
 
   const user = await findUserById(userId);
   if (!user) {
-    next(createUnauthorizedError());
-    return;
+    throw createUnauthorizedError();
   }
 
   req.user = user;
