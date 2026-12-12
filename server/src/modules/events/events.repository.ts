@@ -1,6 +1,9 @@
 import { BookingStatus, EventStatus, type Event, type Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma.js';
-import { withPrismaErrorMapping } from '../../utils/prismaErrors.js';
+import {
+  withPrismaErrorMapping,
+  type PrismaErrorMappingOptions,
+} from '../../utils/prismaErrors.js';
 import { isEventInventoryConsistent, isValidStatusTransition } from './events.domain.js';
 
 export const EVENT_CODE_CONFLICT_MESSAGE = 'An event with this code already exists';
@@ -55,7 +58,7 @@ export interface LockedEventRow {
   deletedAt: Date | null;
 }
 
-export async function lockActiveEventForUpdate(
+async function lockActiveEventForUpdate(
   tx: Prisma.TransactionClient,
   eventId: string,
 ): Promise<LockedEventRow | null> {
@@ -79,7 +82,25 @@ export async function lockActiveEventForUpdate(
   return row;
 }
 
-export async function sumConfirmedBookingTickets(
+async function withLockedActiveEvent<T>(
+  eventId: string,
+  operation: (tx: Prisma.TransactionClient, existing: LockedEventRow) => Promise<T>,
+  errorOptions?: PrismaErrorMappingOptions,
+): Promise<T | { status: 'not_found' }> {
+  return withPrismaErrorMapping(
+    () =>
+      prisma.$transaction(async (tx) => {
+        const existing = await lockActiveEventForUpdate(tx, eventId);
+        if (!existing) {
+          return { status: 'not_found' } as const;
+        }
+        return operation(tx, existing);
+      }),
+    errorOptions,
+  );
+}
+
+async function sumConfirmedBookingTickets(
   tx: Prisma.TransactionClient,
   eventId: string,
 ): Promise<number> {
@@ -125,43 +146,36 @@ export async function updateEventWithCapacityLock(
   eventId: string,
   data: UpdateEventRecordInput,
 ): Promise<UpdateEventResult> {
-  return withPrismaErrorMapping(
-    () =>
-      prisma.$transaction(async (tx) => {
-        const existing = await lockActiveEventForUpdate(tx, eventId);
-        if (!existing) {
-          return { status: 'not_found' };
+  return withLockedActiveEvent(
+    eventId,
+    async (tx) => {
+      const updateData: Prisma.EventUpdateInput = {
+        ...(data.code !== undefined ? { code: data.code } : {}),
+        ...(data.name !== undefined ? { name: data.name } : {}),
+        ...(data.description !== undefined ? { description: data.description } : {}),
+        ...(data.venue !== undefined ? { venue: data.venue } : {}),
+        ...(data.category !== undefined ? { category: data.category } : {}),
+        ...(data.eventDateTime !== undefined ? { eventDateTime: data.eventDateTime } : {}),
+        ...(data.ticketPricePaise !== undefined ? { ticketPricePaise: data.ticketPricePaise } : {}),
+      };
+
+      if (data.totalSeats !== undefined) {
+        const confirmedTickets = await sumConfirmedBookingTickets(tx, eventId);
+        if (data.totalSeats < confirmedTickets) {
+          return { status: 'insufficient_capacity' };
         }
 
-        const updateData: Prisma.EventUpdateInput = {
-          ...(data.code !== undefined ? { code: data.code } : {}),
-          ...(data.name !== undefined ? { name: data.name } : {}),
-          ...(data.description !== undefined ? { description: data.description } : {}),
-          ...(data.venue !== undefined ? { venue: data.venue } : {}),
-          ...(data.category !== undefined ? { category: data.category } : {}),
-          ...(data.eventDateTime !== undefined ? { eventDateTime: data.eventDateTime } : {}),
-          ...(data.ticketPricePaise !== undefined
-            ? { ticketPricePaise: data.ticketPricePaise }
-            : {}),
-        };
+        updateData.totalSeats = data.totalSeats;
+        updateData.availableSeats = data.totalSeats - confirmedTickets;
+      }
 
-        if (data.totalSeats !== undefined) {
-          const confirmedTickets = await sumConfirmedBookingTickets(tx, eventId);
-          if (data.totalSeats < confirmedTickets) {
-            return { status: 'insufficient_capacity' };
-          }
+      const updatedEvent = await tx.event.update({
+        where: { id: eventId },
+        data: updateData,
+      });
 
-          updateData.totalSeats = data.totalSeats;
-          updateData.availableSeats = data.totalSeats - confirmedTickets;
-        }
-
-        const updatedEvent = await tx.event.update({
-          where: { id: eventId },
-          data: updateData,
-        });
-
-        return { status: 'updated', event: updatedEvent };
-      }),
+      return { status: 'updated', event: updatedEvent };
+    },
     {
       uniqueConflictMessage: EVENT_CODE_CONFLICT_MESSAGE,
       uniqueConflictCode: EVENT_CODE_CONFLICT_CODE,
@@ -173,57 +187,43 @@ export async function transitionEventStatus(
   eventId: string,
   nextStatus: EventStatus,
 ): Promise<TransitionEventStatusResult> {
-  return withPrismaErrorMapping(() =>
-    prisma.$transaction(async (tx) => {
-      const existing = await lockActiveEventForUpdate(tx, eventId);
-      if (!existing) {
-        return { status: 'not_found' };
-      }
+  return withLockedActiveEvent(eventId, async (tx, existing) => {
+    if (!isValidStatusTransition(existing.status, nextStatus)) {
+      return { status: 'invalid_transition', from: existing.status, to: nextStatus };
+    }
 
-      if (!isValidStatusTransition(existing.status, nextStatus)) {
-        return { status: 'invalid_transition', from: existing.status, to: nextStatus };
-      }
+    const confirmedTickets = await sumConfirmedBookingTickets(tx, eventId);
+    if (
+      !isEventInventoryConsistent(existing.totalSeats, existing.availableSeats, confirmedTickets)
+    ) {
+      return { status: 'inventory_violation' };
+    }
 
-      const confirmedTickets = await sumConfirmedBookingTickets(tx, eventId);
-      if (
-        !isEventInventoryConsistent(existing.totalSeats, existing.availableSeats, confirmedTickets)
-      ) {
-        return { status: 'inventory_violation' };
-      }
+    if (nextStatus === EventStatus.PUBLISHED && existing.eventDateTime.getTime() <= Date.now()) {
+      return { status: 'past_date' };
+    }
 
-      if (nextStatus === EventStatus.PUBLISHED && existing.eventDateTime.getTime() <= Date.now()) {
-        return { status: 'past_date' };
-      }
+    const updatedEvent = await tx.event.update({
+      where: { id: eventId },
+      data: { status: nextStatus },
+    });
 
-      const updatedEvent = await tx.event.update({
-        where: { id: eventId },
-        data: { status: nextStatus },
-      });
-
-      return { status: 'updated', event: updatedEvent };
-    }),
-  );
+    return { status: 'updated', event: updatedEvent };
+  });
 }
 
 export async function archiveEventRecord(eventId: string): Promise<ArchiveEventResult> {
-  return withPrismaErrorMapping(() =>
-    prisma.$transaction(async (tx) => {
-      const existing = await lockActiveEventForUpdate(tx, eventId);
-      if (!existing) {
-        return { status: 'not_found' };
-      }
+  return withLockedActiveEvent(eventId, async (tx) => {
+    const confirmedTickets = await sumConfirmedBookingTickets(tx, eventId);
+    if (confirmedTickets > 0) {
+      return { status: 'has_confirmed_bookings' };
+    }
 
-      const confirmedTickets = await sumConfirmedBookingTickets(tx, eventId);
-      if (confirmedTickets > 0) {
-        return { status: 'has_confirmed_bookings' };
-      }
+    const archivedEvent = await tx.event.update({
+      where: { id: eventId },
+      data: { deletedAt: new Date() },
+    });
 
-      const archivedEvent = await tx.event.update({
-        where: { id: eventId },
-        data: { deletedAt: new Date() },
-      });
-
-      return { status: 'archived', event: archivedEvent };
-    }),
-  );
+    return { status: 'archived', event: archivedEvent };
+  });
 }
