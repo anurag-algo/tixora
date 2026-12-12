@@ -203,3 +203,12 @@ export async function findUserBookings({
     return { bookings, totalItems };
   });
 }
+
+export async function findBookingById(bookingId: string): Promise<BookingWithEventRecord | null> {
+  return withPrismaErrorMapping(() =>
+    prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: BOOKING_WITH_EVENT_INCLUDE,
+    }),
+  );
+}

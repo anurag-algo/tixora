@@ -1,6 +1,10 @@
 import { BookingStatus } from '@prisma/client';
 import { z } from 'zod';
 
+export const bookingIdParamsSchema = z.object({
+  id: z.string().uuid('Invalid booking ID format'),
+});
+
 export const createBookingSchema = z.object({
   ticketCount: z
     .number()

@@ -1,6 +1,7 @@
 import { BookingStatus, type EventStatus, type Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma.js';
 import { AppError } from '../../utils/AppError.js';
+import { assertResourceAccess, type ResourceAccessActor } from '../../utils/authorization.js';
 import { buildPaginationMetadata, type PaginationMetadata } from '../../utils/pagination.js';
 import {
   calculateBookingTotalPricePaise,
@@ -189,4 +190,22 @@ export async function listMyBookings(
     bookings: bookings.map(toBookingDetailsDto),
     pagination: buildPaginationMetadata(query.page, query.limit, totalItems),
   };
+}
+
+export async function getBookingById(
+  bookingId: string,
+  actor: ResourceAccessActor,
+): Promise<BookingDetailsDto> {
+  const booking = await bookingsRepository.findBookingById(bookingId);
+  if (!booking) {
+    throw new AppError('Booking not found', 404, 'BOOKING_NOT_FOUND');
+  }
+
+  assertResourceAccess({
+    actor,
+    ownerId: booking.userId,
+    allowAdmin: true,
+  });
+
+  return toBookingDetailsDto(booking);
 }
