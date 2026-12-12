@@ -9,6 +9,7 @@ const envSchema = z
     PORT: z.coerce.number().int().min(1).max(65535).default(4000),
     CLIENT_ORIGIN: z.string().url().default('http://localhost:5173'),
     DATABASE_URL: z.string().min(1).optional(),
+    TEST_DATABASE_URL: z.string().min(1).optional(),
   })
   .refine((data) => data.NODE_ENV === 'test' || Boolean(data.DATABASE_URL), {
     message: 'DATABASE_URL is required outside the test environment',
