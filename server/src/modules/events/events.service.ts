@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { Event, EventStatus, Prisma } from '@prisma/client';
 import { AppError } from '../../utils/AppError.js';
+import { buildPaginationMetadata, type PaginationMetadata } from '../../utils/pagination.js';
 import {
   archiveEventRecord,
   createEventRecord,
@@ -49,14 +50,7 @@ export interface PublicDiscoveryEventDto {
   status: EventStatus;
 }
 
-export interface PaginationMetadata {
-  page: number;
-  limit: number;
-  totalItems: number;
-  totalPages: number;
-  hasNextPage: boolean;
-  hasPreviousPage: boolean;
-}
+export type { PaginationMetadata };
 
 export interface PaginatedEventsResponse {
   events: PublicDiscoveryEventDto[];
@@ -108,22 +102,6 @@ export function toPublicDiscoveryEventDto(
     totalSeats: event.totalSeats,
     availableSeats: event.availableSeats,
     status: event.status,
-  };
-}
-
-function buildPaginationMetadata(
-  page: number,
-  limit: number,
-  totalItems: number,
-): PaginationMetadata {
-  const totalPages = totalItems === 0 ? 0 : Math.ceil(totalItems / limit);
-  return {
-    page,
-    limit,
-    totalItems,
-    totalPages,
-    hasNextPage: page < totalPages,
-    hasPreviousPage: page > 1 && totalItems > 0,
   };
 }
 

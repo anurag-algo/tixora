@@ -1,6 +1,7 @@
 import { BookingStatus, type EventStatus, type Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma.js';
 import { AppError } from '../../utils/AppError.js';
+import { buildPaginationMetadata, type PaginationMetadata } from '../../utils/pagination.js';
 import {
   calculateBookingTotalPricePaise,
   computeBookingRequestHash,
@@ -40,18 +41,9 @@ export interface CreateBookingResult {
   replayed: boolean;
 }
 
-export interface BookingPaginationMetadata {
-  page: number;
-  limit: number;
-  totalItems: number;
-  totalPages: number;
-  hasNextPage: boolean;
-  hasPreviousPage: boolean;
-}
-
 export interface PaginatedBookingsResponse {
   bookings: BookingDetailsDto[];
-  pagination: BookingPaginationMetadata;
+  pagination: PaginationMetadata;
 }
 
 export function toBookingDetailsDto(booking: BookingWithEventRecord): BookingDetailsDto {
@@ -193,17 +185,8 @@ export async function listMyBookings(
     status: query.status,
   });
 
-  const totalPages = totalItems === 0 ? 0 : Math.ceil(totalItems / query.limit);
-
   return {
     bookings: bookings.map(toBookingDetailsDto),
-    pagination: {
-      page: query.page,
-      limit: query.limit,
-      totalItems,
-      totalPages,
-      hasNextPage: query.page < totalPages,
-      hasPreviousPage: query.page > 1 && totalItems > 0,
-    },
+    pagination: buildPaginationMetadata(query.page, query.limit, totalItems),
   };
 }
