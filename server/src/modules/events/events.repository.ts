@@ -264,10 +264,14 @@ export async function archiveEventRecord(eventId: string): Promise<ArchiveEventR
   });
 }
 
+const PUBLISHED_ACTIVE_EVENT_WHERE: Prisma.EventWhereInput = {
+  status: EventStatus.PUBLISHED,
+  deletedAt: null,
+};
+
 export function buildBasePublicEventWhere(now = new Date()): Prisma.EventWhereInput {
   return {
-    status: EventStatus.PUBLISHED,
-    deletedAt: null,
+    ...PUBLISHED_ACTIVE_EVENT_WHERE,
     eventDateTime: {
       gt: now,
     },
@@ -310,8 +314,7 @@ export async function findPublishedEventById(
     prisma.event.findFirst({
       where: {
         id: eventId,
-        status: EventStatus.PUBLISHED,
-        deletedAt: null,
+        ...PUBLISHED_ACTIVE_EVENT_WHERE,
       },
       select: PUBLIC_DISCOVERY_EVENT_SELECT,
     }),
