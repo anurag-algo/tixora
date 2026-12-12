@@ -4,6 +4,7 @@ import {
   fetchPublishedEventById,
   fetchPublishedEvents,
   getApiErrorMessage,
+  isNotFoundOrInvalidIdError,
   searchPublishedEvents,
 } from './eventsApi';
 
@@ -148,5 +149,12 @@ describe('eventsApi service', () => {
     );
     expect(getApiErrorMessage(new Error('Network Error'))).toBe('Network Error');
     expect(getApiErrorMessage(null)).toBe('Unable to load events right now. Please try again.');
+  });
+
+  it('detects 404 and 400 invalid event ID errors cleanly', () => {
+    expect(isNotFoundOrInvalidIdError({ response: { status: 404 } })).toBe(true);
+    expect(isNotFoundOrInvalidIdError({ response: { status: 400 } })).toBe(true);
+    expect(isNotFoundOrInvalidIdError({ response: { status: 500 } })).toBe(false);
+    expect(isNotFoundOrInvalidIdError(new Error('Network Error'))).toBe(false);
   });
 });
