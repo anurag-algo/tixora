@@ -41,6 +41,11 @@ export type TransitionEventStatusResult =
   | { status: 'inventory_violation' }
   | { status: 'updated'; event: Event };
 
+export type ArchiveEventResult =
+  | { status: 'not_found' }
+  | { status: 'has_confirmed_bookings' }
+  | { status: 'archived'; event: Event };
+
 export interface LockedEventRow {
   id: string;
   status: EventStatus;
@@ -196,6 +201,29 @@ export async function transitionEventStatus(
       });
 
       return { status: 'updated', event: updatedEvent };
+    }),
+  );
+}
+
+export async function archiveEventRecord(eventId: string): Promise<ArchiveEventResult> {
+  return withPrismaErrorMapping(() =>
+    prisma.$transaction(async (tx) => {
+      const existing = await lockActiveEventForUpdate(tx, eventId);
+      if (!existing) {
+        return { status: 'not_found' };
+      }
+
+      const confirmedTickets = await sumConfirmedBookingTickets(tx, eventId);
+      if (confirmedTickets > 0) {
+        return { status: 'has_confirmed_bookings' };
+      }
+
+      const archivedEvent = await tx.event.update({
+        where: { id: eventId },
+        data: { deletedAt: new Date() },
+      });
+
+      return { status: 'archived', event: archivedEvent };
     }),
   );
 }

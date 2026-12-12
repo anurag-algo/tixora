@@ -4,6 +4,7 @@ import { authenticate } from '../../middleware/authenticate.js';
 import { authorizeRoles } from '../../middleware/authorize.js';
 import { validateBody, validateParams } from '../../middleware/validateRequest.js';
 import {
+  archiveEventController,
   createEventController,
   updateEventController,
   updateEventStatusController,
@@ -32,3 +33,4 @@ eventsRouter.patch(
   validateBody(updateEventStatusSchema),
   updateEventStatusController,
 );
+eventsRouter.delete('/:id', validateParams(eventIdParamsSchema), archiveEventController);

@@ -6,7 +6,7 @@ import type {
   UpdateEventInput,
   UpdateEventStatusInput,
 } from './events.schema.js';
-import { createEvent, updateEvent, updateEventStatus } from './events.service.js';
+import { archiveEvent, createEvent, updateEvent, updateEventStatus } from './events.service.js';
 
 export async function createEventController(
   req: Request<Record<string, never>, unknown, CreateEventInput>,
@@ -34,4 +34,13 @@ export async function updateEventStatusController(
   const event = await updateEventStatus(req.params.id, req.body.status);
 
   sendSuccess(res, 200, 'Event status updated successfully', { event });
+}
+
+export async function archiveEventController(
+  req: Request<{ id: string }>,
+  res: Response,
+): Promise<void> {
+  const event = await archiveEvent(req.params.id);
+
+  sendSuccess(res, 200, 'Event archived successfully', { event });
 }

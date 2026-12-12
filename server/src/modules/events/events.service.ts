@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { Event, EventStatus } from '@prisma/client';
 import { AppError } from '../../utils/AppError.js';
 import {
+  archiveEventRecord,
   createEventRecord,
   transitionEventStatus,
   updateEventWithCapacityLock,
@@ -129,6 +130,24 @@ export async function updateEventStatus(
 
   if (result.status === 'past_date') {
     throw new AppError('Cannot publish an event with a past date', 409, 'EVENT_DATE_IN_PAST');
+  }
+
+  return toPublicEventDto(result.event);
+}
+
+export async function archiveEvent(eventId: string): Promise<PublicEventDto> {
+  const result = await archiveEventRecord(eventId);
+
+  if (result.status === 'not_found') {
+    throw createEventNotFoundError();
+  }
+
+  if (result.status === 'has_confirmed_bookings') {
+    throw new AppError(
+      'Cannot archive an event with confirmed bookings',
+      409,
+      'EVENT_HAS_CONFIRMED_BOOKINGS',
+    );
   }
 
   return toPublicEventDto(result.event);
