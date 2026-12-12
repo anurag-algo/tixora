@@ -1,7 +1,12 @@
 import type { Request, Response } from 'express';
 import { sendSuccess } from '../../utils/apiResponse.js';
+import {
+  clearRefreshTokenCookie,
+  REFRESH_COOKIE_NAME,
+  setRefreshTokenCookie,
+} from '../../utils/refreshToken.js';
 import type { LoginInput, RegisterInput } from './auth.schema.js';
-import { loginUser, registerUser } from './auth.service.js';
+import { loginUser, refreshSession, registerUser } from './auth.service.js';
 
 export async function registerController(
   req: Request<Record<string, never>, unknown, RegisterInput>,
@@ -16,7 +21,22 @@ export async function loginController(
   req: Request<Record<string, never>, unknown, LoginInput>,
   res: Response,
 ): Promise<void> {
-  const result = await loginUser(req.body);
+  const { refreshToken, ...responsePayload } = await loginUser(req.body);
+  setRefreshTokenCookie(res, refreshToken);
 
-  sendSuccess(res, 200, 'Login successful', result);
+  sendSuccess(res, 200, 'Login successful', responsePayload);
+}
+
+export async function refreshController(req: Request, res: Response): Promise<void> {
+  const rawToken: unknown = req.cookies?.[REFRESH_COOKIE_NAME];
+
+  try {
+    const { refreshToken, ...responsePayload } = await refreshSession(rawToken);
+    setRefreshTokenCookie(res, refreshToken);
+
+    sendSuccess(res, 200, 'Token refreshed successfully', responsePayload);
+  } catch (error) {
+    clearRefreshTokenCookie(res);
+    throw error;
+  }
 }

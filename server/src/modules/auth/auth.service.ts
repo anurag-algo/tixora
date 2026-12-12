@@ -1,25 +1,38 @@
+import { randomUUID } from 'node:crypto';
 import { AppError } from '../../utils/AppError.js';
 import { ACCESS_TOKEN_EXPIRES_IN_SECONDS, signAccessToken } from '../../utils/jwt.js';
 import { hashPassword, verifyPassword } from '../../utils/password.js';
 import {
+  generateRefreshToken,
+  getRefreshTokenExpiresAt,
+  hashRefreshToken,
+} from '../../utils/refreshToken.js';
+import {
+  createAuthSession,
   createEmailConflictError,
   createUser,
   findUserByEmail,
   findUserWithPasswordByEmail,
+  rotateAuthSession,
   type PublicUser,
   type UserWithPassword,
 } from './auth.repository.js';
 import { normalizeEmail, type LoginInput, type RegisterInput } from './auth.schema.js';
 
-export interface LoginResult {
+export interface AuthSessionResponse {
   accessToken: string;
   tokenType: 'Bearer';
   expiresIn: number;
   user: PublicUser;
+  refreshToken: string;
 }
 
 function createInvalidCredentialsError(): AppError {
   return new AppError('Invalid email or password', 401, 'INVALID_CREDENTIALS');
+}
+
+function createInvalidRefreshTokenError(): AppError {
+  return new AppError('Invalid or expired refresh token', 401, 'INVALID_REFRESH_TOKEN');
 }
 
 function toPublicUser(userRecord: UserWithPassword): PublicUser {
@@ -49,7 +62,7 @@ export async function registerUser(input: RegisterInput): Promise<PublicUser> {
   });
 }
 
-export async function loginUser(input: LoginInput): Promise<LoginResult> {
+export async function loginUser(input: LoginInput): Promise<AuthSessionResponse> {
   const normalizedEmail = normalizeEmail(input.email);
   const userRecord = await findUserWithPasswordByEmail(normalizedEmail);
 
@@ -68,10 +81,51 @@ export async function loginUser(input: LoginInput): Promise<LoginResult> {
     role: user.role,
   });
 
+  const refreshToken = generateRefreshToken();
+  await createAuthSession({
+    userId: user.id,
+    familyId: randomUUID(),
+    tokenHash: hashRefreshToken(refreshToken),
+    expiresAt: getRefreshTokenExpiresAt(),
+  });
+
   return {
     accessToken,
     tokenType: 'Bearer',
     expiresIn: ACCESS_TOKEN_EXPIRES_IN_SECONDS,
     user,
+    refreshToken,
+  };
+}
+
+export async function refreshSession(rawRefreshToken: unknown): Promise<AuthSessionResponse> {
+  if (typeof rawRefreshToken !== 'string' || rawRefreshToken.trim().length === 0) {
+    throw createInvalidRefreshTokenError();
+  }
+
+  const currentTokenHash = hashRefreshToken(rawRefreshToken);
+  const nextRefreshToken = generateRefreshToken();
+
+  const rotationResult = await rotateAuthSession({
+    currentTokenHash,
+    nextTokenHash: hashRefreshToken(nextRefreshToken),
+    nextExpiresAt: getRefreshTokenExpiresAt(),
+  });
+
+  if (rotationResult.status !== 'rotated') {
+    throw createInvalidRefreshTokenError();
+  }
+
+  const accessToken = signAccessToken({
+    userId: rotationResult.user.id,
+    role: rotationResult.user.role,
+  });
+
+  return {
+    accessToken,
+    tokenType: 'Bearer',
+    expiresIn: ACCESS_TOKEN_EXPIRES_IN_SECONDS,
+    user: rotationResult.user,
+    refreshToken: nextRefreshToken,
   };
 }

@@ -28,6 +28,38 @@ export interface CreateUserRecordInput {
   passwordHash: string;
 }
 
+export interface CreateAuthSessionInput {
+  userId: string;
+  familyId: string;
+  tokenHash: string;
+  expiresAt: Date;
+}
+
+export interface RotateAuthSessionInput {
+  currentTokenHash: string;
+  nextTokenHash: string;
+  nextExpiresAt: Date;
+}
+
+export type RotateAuthSessionResult =
+  | { status: 'not_found' }
+  | { status: 'replayed' }
+  | { status: 'expired' }
+  | { status: 'rotated'; user: PublicUser };
+
+interface LockedSessionRow {
+  id: string;
+  userId: string;
+  familyId: string;
+  expiresAt: Date;
+  usedAt: Date | null;
+  revokedAt: Date | null;
+  userName: string;
+  userEmail: string;
+  userRole: Role;
+  userCreatedAt: Date;
+}
+
 const PUBLIC_USER_SELECT = {
   id: true,
   name: true,
@@ -74,5 +106,93 @@ export async function createUser(data: CreateUserRecordInput): Promise<PublicUse
       uniqueConflictMessage: EMAIL_CONFLICT_MESSAGE,
       uniqueConflictCode: EMAIL_CONFLICT_CODE,
     },
+  );
+}
+
+export async function createAuthSession(data: CreateAuthSessionInput): Promise<{ id: string }> {
+  return withPrismaErrorMapping(() =>
+    prisma.authSession.create({
+      data: {
+        userId: data.userId,
+        familyId: data.familyId,
+        tokenHash: data.tokenHash,
+        expiresAt: data.expiresAt,
+      },
+      select: { id: true },
+    }),
+  );
+}
+
+export async function rotateAuthSession(
+  input: RotateAuthSessionInput,
+): Promise<RotateAuthSessionResult> {
+  return withPrismaErrorMapping(() =>
+    prisma.$transaction(async (tx) => {
+      const rows = await tx.$queryRaw<LockedSessionRow[]>`
+        SELECT
+          s.id,
+          s.user_id AS "userId",
+          s.family_id AS "familyId",
+          s.expires_at AS "expiresAt",
+          s.used_at AS "usedAt",
+          s.revoked_at AS "revokedAt",
+          u.name AS "userName",
+          u.email AS "userEmail",
+          u.role AS "userRole",
+          u.created_at AS "userCreatedAt"
+        FROM auth_sessions s
+        INNER JOIN users u ON u.id = s.user_id
+        WHERE s.token_hash = ${input.currentTokenHash}
+        FOR UPDATE OF s
+      `;
+
+      const session = rows[0];
+      if (!session) {
+        return { status: 'not_found' };
+      }
+
+      const now = new Date();
+
+      if (session.usedAt !== null || session.revokedAt !== null) {
+        await tx.authSession.updateMany({
+          where: { familyId: session.familyId, revokedAt: null },
+          data: { revokedAt: now },
+        });
+        return { status: 'replayed' };
+      }
+
+      if (session.expiresAt <= now) {
+        await tx.authSession.update({
+          where: { id: session.id },
+          data: { revokedAt: now },
+        });
+        return { status: 'expired' };
+      }
+
+      await tx.authSession.update({
+        where: { id: session.id },
+        data: { usedAt: now },
+      });
+
+      await tx.authSession.create({
+        data: {
+          userId: session.userId,
+          familyId: session.familyId,
+          tokenHash: input.nextTokenHash,
+          expiresAt: input.nextExpiresAt,
+        },
+      });
+
+      return {
+        status: 'rotated',
+        user: {
+          id: session.userId,
+          name: session.userName,
+          email: session.userEmail,
+          role: session.userRole,
+          createdAt: session.userCreatedAt,
+        },
+      };
+    }),
   );
 }
