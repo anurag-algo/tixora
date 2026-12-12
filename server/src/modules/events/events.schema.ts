@@ -1,0 +1,57 @@
+import { z } from 'zod';
+
+export const eventCodeSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(
+    /^[A-Z0-9-]{3,40}$/,
+    'Event code must be 3-40 uppercase alphanumeric or hyphen characters',
+  );
+
+export const futureDateTimeSchema = z.coerce
+  .date()
+  .refine((date) => !Number.isNaN(date.getTime()) && date.getTime() > Date.now(), {
+    message: 'Event date and time must be in the future',
+  });
+
+export const ticketPriceSchema = z
+  .number()
+  .int('Ticket price must be an integer in paise')
+  .min(0, 'Ticket price cannot be negative')
+  .max(Number.MAX_SAFE_INTEGER, 'Ticket price exceeds maximum supported value');
+
+export const totalSeatsSchema = z
+  .number()
+  .int('Total seats must be an integer')
+  .min(1, 'Total seats must be at least 1')
+  .max(1_000_000, 'Total seats exceeds maximum supported capacity');
+
+export const createEventSchema = z.object({
+  code: eventCodeSchema.optional(),
+  name: z
+    .string()
+    .trim()
+    .min(3, 'Event name must be at least 3 characters')
+    .max(150, 'Event name must be at most 150 characters'),
+  description: z
+    .string()
+    .trim()
+    .min(10, 'Event description must be at least 10 characters')
+    .max(5000, 'Event description must be at most 5000 characters'),
+  venue: z
+    .string()
+    .trim()
+    .min(2, 'Venue must be at least 2 characters')
+    .max(200, 'Venue must be at most 200 characters'),
+  category: z
+    .string()
+    .trim()
+    .min(2, 'Category must be at least 2 characters')
+    .max(80, 'Category must be at most 80 characters'),
+  eventDateTime: futureDateTimeSchema,
+  ticketPrice: ticketPriceSchema,
+  totalSeats: totalSeatsSchema,
+});
+
+export type CreateEventInput = z.infer<typeof createEventSchema>;
