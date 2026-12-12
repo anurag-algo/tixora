@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { CategoryCard } from '../components/events/CategoryCard';
 import { EventCard } from '../components/events/EventCard';
 import { EmptyState, ErrorState, EventGridSkeleton } from '../components/feedback/StateFeedback';
@@ -190,15 +191,15 @@ export function HomePage() {
                 Handpicked headliners, premieres, and flagship gatherings.
               </p>
             </div>
-            <a
-              href="#trending"
+            <Link
+              to="/events"
               className="inline-flex items-center gap-1 font-label text-label-lg text-light-primary hover:underline self-start sm:self-auto"
             >
               <span>Explore all featured</span>
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 arrow_forward
               </span>
-            </a>
+            </Link>
           </div>
 
           {isFeaturedLoading ? (
@@ -388,7 +389,7 @@ export function HomePage() {
         </PageContainer>
       </section>
 
-      <PromoBannerSection onExploreAll={() => scrollToSection('trending')} />
+      <PromoBannerSection />
     </>
   );
 }

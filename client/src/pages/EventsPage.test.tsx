@@ -121,7 +121,9 @@ describe('EventsPage (/events) discovery, URL sync, and states', () => {
       },
     });
 
-    renderEventsPage('/events?q=Mumbai&category=Concerts&minRupees=500&sortBy=ticketPrice&sortOrder=desc');
+    renderEventsPage(
+      '/events?q=Mumbai&category=Concerts&minRupees=500&sortBy=ticketPrice&sortOrder=desc',
+    );
 
     expect(await screen.findByText('Prateek Kuhad Live in Mumbai')).toBeInTheDocument();
     expect(searchSpy).toHaveBeenCalledWith(

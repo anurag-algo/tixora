@@ -5,7 +5,7 @@ import { ButtonLink } from '../ui/Button';
 import { PageContainer } from './PageContainer';
 
 const NAV_LINKS = [
-  { label: 'Explore', to: '/#featured' },
+  { label: 'Explore', to: '/events' },
   { label: 'Categories', to: '/#categories' },
   { label: 'My Bookings', to: '/my-bookings' },
 ] as const;

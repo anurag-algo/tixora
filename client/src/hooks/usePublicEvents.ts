@@ -1,5 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import {
+  hasActiveDiscoveryFilters,
+  toBackendSearchParams,
+  type EventDiscoveryFilters,
+} from '../features/discovery/eventDiscoveryParams';
+import {
   fetchPublishedEventById,
   fetchPublishedEvents,
   searchPublishedEvents,
@@ -108,4 +113,41 @@ export function useEventDetails(eventId: string | undefined) {
     enabled: Boolean(eventId),
     queryFn: () => fetchPublishedEventById(eventId!),
   });
+}
+
+export function useExploreEvents(filters: EventDiscoveryFilters) {
+  const filtersApplied = hasActiveDiscoveryFilters(filters);
+
+  const query = useQuery<PaginatedEventsData>({
+    queryKey: ['events', 'public', 'explore', filters],
+    queryFn: () => {
+      if (filtersApplied) {
+        return searchPublishedEvents(toBackendSearchParams(filters));
+      }
+
+      return fetchPublishedEvents({
+        page: filters.page,
+        limit: filters.limit,
+        sortBy: filters.sortBy,
+        sortOrder: filters.sortOrder,
+      });
+    },
+  });
+
+  return {
+    events: query.data?.events ?? [],
+    pagination: query.data?.pagination ?? {
+      page: filters.page,
+      limit: filters.limit,
+      totalItems: 0,
+      totalPages: 0,
+      hasNextPage: false,
+      hasPreviousPage: false,
+    },
+    isLoading: query.isLoading,
+    isError: query.isError,
+    error: query.error,
+    refetch: query.refetch,
+    filtersApplied,
+  };
 }

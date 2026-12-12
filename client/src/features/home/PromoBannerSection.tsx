@@ -1,12 +1,12 @@
 import { PageContainer } from '../../components/layout/PageContainer';
-import { Button, ButtonLink } from '../../components/ui/Button';
+import { ButtonLink } from '../../components/ui/Button';
 import { STITCH_MEDIA } from '../../utils/eventMedia';
 
 export interface PromoBannerSectionProps {
-  onExploreAll: () => void;
+  exploreTo?: string;
 }
 
-export function PromoBannerSection({ onExploreAll }: PromoBannerSectionProps) {
+export function PromoBannerSection({ exploreTo = '/events' }: PromoBannerSectionProps) {
   return (
     <section className="bg-light-surface py-section">
       <PageContainer>
@@ -27,12 +27,12 @@ export function PromoBannerSection({ onExploreAll }: PromoBannerSectionProps) {
                 workshops across India with real-time seat availability and transparent INR pricing.
               </p>
               <div className="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
-                <Button variant="accent" size="lg" className="py-3.5" onClick={onExploreAll}>
+                <ButtonLink to={exploreTo} variant="accent" size="lg" className="py-3.5">
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     explore
                   </span>
                   <span>Explore All Events</span>
-                </Button>
+                </ButtonLink>
                 <ButtonLink to="/register" variant="secondary" size="lg" className="py-3.5">
                   Create Free Account
                 </ButtonLink>
