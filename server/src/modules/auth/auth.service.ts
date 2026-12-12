@@ -45,6 +45,21 @@ function toPublicUser(userRecord: UserWithPassword): PublicUser {
   };
 }
 
+function buildAuthSessionResponse(user: PublicUser, refreshToken: string): AuthSessionResponse {
+  const accessToken = signAccessToken({
+    userId: user.id,
+    role: user.role,
+  });
+
+  return {
+    accessToken,
+    tokenType: 'Bearer',
+    expiresIn: ACCESS_TOKEN_EXPIRES_IN_SECONDS,
+    user,
+    refreshToken,
+  };
+}
+
 export async function registerUser(input: RegisterInput): Promise<PublicUser> {
   const normalizedEmail = normalizeEmail(input.email);
 
@@ -76,11 +91,6 @@ export async function loginUser(input: LoginInput): Promise<AuthSessionResponse>
   }
 
   const user = toPublicUser(userRecord);
-  const accessToken = signAccessToken({
-    userId: user.id,
-    role: user.role,
-  });
-
   const refreshToken = generateRefreshToken();
   await createAuthSession({
     userId: user.id,
@@ -89,13 +99,7 @@ export async function loginUser(input: LoginInput): Promise<AuthSessionResponse>
     expiresAt: getRefreshTokenExpiresAt(),
   });
 
-  return {
-    accessToken,
-    tokenType: 'Bearer',
-    expiresIn: ACCESS_TOKEN_EXPIRES_IN_SECONDS,
-    user,
-    refreshToken,
-  };
+  return buildAuthSessionResponse(user, refreshToken);
 }
 
 export async function refreshSession(rawRefreshToken: unknown): Promise<AuthSessionResponse> {
@@ -116,16 +120,5 @@ export async function refreshSession(rawRefreshToken: unknown): Promise<AuthSess
     throw createInvalidRefreshTokenError();
   }
 
-  const accessToken = signAccessToken({
-    userId: rotationResult.user.id,
-    role: rotationResult.user.role,
-  });
-
-  return {
-    accessToken,
-    tokenType: 'Bearer',
-    expiresIn: ACCESS_TOKEN_EXPIRES_IN_SECONDS,
-    user: rotationResult.user,
-    refreshToken: nextRefreshToken,
-  };
+  return buildAuthSessionResponse(rotationResult.user, nextRefreshToken);
 }
