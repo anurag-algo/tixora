@@ -8,14 +8,7 @@ describe('EventSearchBar and EventFiltersPanel components', () => {
   it('submits keyword, name, and venue search via button click and form Enter submission', () => {
     const onSubmitSearch = vi.fn();
 
-    render(
-      <EventSearchBar
-        q="Indie"
-        name=""
-        venue="Mumbai"
-        onSubmit={onSubmitSearch}
-      />,
-    );
+    render(<EventSearchBar q="Indie" name="" venue="Mumbai" onSubmit={onSubmitSearch} />);
 
     const qInput = screen.getByLabelText(/search keyword/i);
     const nameInput = screen.getByLabelText(/event name/i);
@@ -90,6 +83,8 @@ describe('EventSearchBar and EventFiltersPanel components', () => {
     fireEvent.click(screen.getByRole('button', { name: /apply filters/i }));
 
     expect(onApplyFilters).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert')).toHaveTextContent(/minimum price cannot exceed maximum price/i);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /minimum price cannot exceed maximum price/i,
+    );
   });
 });
