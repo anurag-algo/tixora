@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { BrandLogo } from '../ui/BrandLogo';
 import { PageContainer } from './PageContainer';
 
 export function Footer() {
@@ -7,14 +8,7 @@ export function Footer() {
       <PageContainer>
         <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter-xl pb-gutter-xl border-b border-light-outline-variant/40">
           <div className="md:col-span-4 flex flex-col gap-gutter-md">
-            <div className="flex items-center gap-gutter-sm">
-              <div className="w-9 h-9 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center">
-                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                  confirmation_number
-                </span>
-              </div>
-              <span className="font-headline text-headline-sm text-light-on-surface">Tixora</span>
-            </div>
+            <BrandLogo size="sm" />
             <p className="font-body text-body-md text-light-on-surface-variant max-w-xs text-pretty">
               Every Event. One Ticket Away. Discover live music, sports, theatre, and conferences
               with transparent INR pricing.

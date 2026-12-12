@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { BrandLogo } from '../ui/BrandLogo';
 import { ButtonLink } from '../ui/Button';
 import { PageContainer } from './PageContainer';
 
@@ -17,26 +18,7 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 bg-light-surface-container-lowest/95 backdrop-blur-sm border-b border-light-outline-variant/50">
       <PageContainer className="h-20 flex items-center justify-between gap-gutter-lg">
-        {/* Brand Logo */}
-        <Link
-          to="/"
-          onClick={closeMobileMenu}
-          className="flex items-center gap-gutter-sm group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-sm"
-        >
-          <div className="w-10 h-10 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shadow-sm">
-            <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-              confirmation_number
-            </span>
-          </div>
-          <div className="flex flex-col">
-            <span className="font-headline text-headline-sm text-light-on-surface leading-none tracking-tight">
-              Tixora
-            </span>
-            <span className="font-label text-label-sm text-light-on-surface-variant hidden sm:block">
-              Every Event. One Ticket Away.
-            </span>
-          </div>
-        </Link>
+        <BrandLogo showTagline onClick={closeMobileMenu} />
 
         {/* Desktop Navigation Links */}
         <nav aria-label="Primary" className="hidden lg:flex items-center gap-gutter-xl">

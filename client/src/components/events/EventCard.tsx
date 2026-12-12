@@ -4,6 +4,8 @@ import { formatStartingPrice } from '../../utils/currency';
 import { formatEventCardDateTime } from '../../utils/date';
 import { getEventCoverMedia } from '../../utils/eventMedia';
 
+const LOW_SEATS_THRESHOLD = 20;
+
 export interface EventCardProps {
   event: PublicDiscoveryEvent;
   badgeLabel?: string;
@@ -29,7 +31,7 @@ function getAvailabilityBadge(
     };
   }
 
-  if (event.availableSeats <= 20) {
+  if (event.availableSeats <= LOW_SEATS_THRESHOLD) {
     return {
       label: 'Selling Fast',
       className: 'bg-accent text-on-accent',
