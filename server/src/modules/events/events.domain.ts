@@ -7,7 +7,7 @@ export const ALLOWED_STATUS_TRANSITIONS: Record<EventStatus, ReadonlyArray<Event
   [EventStatus.COMPLETED]: [],
 };
 
-export type EventSortField = 'eventDateTime' | 'ticketPrice' | 'name';
+export type EventSortField = 'eventDateTime' | 'ticketPrice' | 'name' | 'createdAt';
 export type SortDirection = 'asc' | 'desc';
 
 export function isValidStatusTransition(from: EventStatus, to: EventStatus): boolean {
@@ -27,7 +27,7 @@ export function isEventInventoryConsistent(
 }
 
 /**
- * Map allowlisted public sort parameters to Prisma orderBy with deterministic secondary id sort.
+ * Map allowlisted public/admin sort parameters to Prisma orderBy with deterministic secondary id sort.
  */
 export function buildEventOrderBy(
   sortBy: EventSortField = 'eventDateTime',
@@ -38,6 +38,8 @@ export function buildEventOrderBy(
       return [{ ticketPricePaise: sortOrder }, { id: 'asc' }];
     case 'name':
       return [{ name: sortOrder }, { id: 'asc' }];
+    case 'createdAt':
+      return [{ createdAt: sortOrder }, { id: 'asc' }];
     case 'eventDateTime':
     default:
       return [{ eventDateTime: sortOrder }, { id: 'asc' }];

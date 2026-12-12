@@ -1,9 +1,18 @@
 import type { Request, Response } from 'express';
+import { getValidatedQuery } from '../../middleware/validateRequest.js';
 import { sendSuccess } from '../../utils/apiResponse.js';
-import { getAdminDashboard } from './admin.service.js';
+import type { AdminEventsQueryInput } from './admin.schema.js';
+import { getAdminDashboard, listAdminEvents } from './admin.service.js';
 
 export async function getAdminDashboardController(_req: Request, res: Response): Promise<void> {
   const metrics = await getAdminDashboard();
 
   sendSuccess(res, 200, 'Admin dashboard metrics retrieved successfully', metrics);
+}
+
+export async function listAdminEventsController(_req: Request, res: Response): Promise<void> {
+  const query = getValidatedQuery<AdminEventsQueryInput>(res);
+  const result = await listAdminEvents(query);
+
+  sendSuccess(res, 200, 'Admin events retrieved successfully', result);
 }
