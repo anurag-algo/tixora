@@ -256,18 +256,27 @@ export async function archiveEventRecord(eventId: string): Promise<ArchiveEventR
   });
 }
 
+export function buildBasePublicEventWhere(now = new Date()): Prisma.EventWhereInput {
+  return {
+    status: EventStatus.PUBLISHED,
+    deletedAt: null,
+    eventDateTime: {
+      gt: now,
+    },
+  };
+}
+
 export async function findPublishedUpcomingEvents({
   page,
   limit,
-}: FindPublishedEventsInput): Promise<FindPublishedEventsResult> {
+  extraWhere,
+}: FindPublishedEventsInput & {
+  extraWhere?: Prisma.EventWhereInput[];
+}): Promise<FindPublishedEventsResult> {
   return withPrismaErrorMapping(async () => {
-    const where: Prisma.EventWhereInput = {
-      status: EventStatus.PUBLISHED,
-      deletedAt: null,
-      eventDateTime: {
-        gt: new Date(),
-      },
-    };
+    const baseWhere = buildBasePublicEventWhere();
+    const where: Prisma.EventWhereInput =
+      extraWhere && extraWhere.length > 0 ? { AND: [baseWhere, ...extraWhere] } : baseWhere;
 
     const [events, totalItems] = await Promise.all([
       prisma.event.findMany({

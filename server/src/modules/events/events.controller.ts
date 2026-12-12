@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { getValidatedQuery } from '../../middleware/validateRequest.js';
 import { sendSuccess } from '../../utils/apiResponse.js';
 import { requireAuthenticatedUser } from '../../utils/authorization.js';
 import type {
@@ -16,7 +17,7 @@ import {
 } from './events.service.js';
 
 export async function listEventsController(_req: Request, res: Response): Promise<void> {
-  const query = res.locals['query'] as ListEventsQueryInput;
+  const query = getValidatedQuery<ListEventsQueryInput>(res);
   const result = await listPublishedEvents(query);
 
   sendSuccess(res, 200, 'Events retrieved successfully', result);

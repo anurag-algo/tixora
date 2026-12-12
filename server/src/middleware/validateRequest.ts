@@ -30,3 +30,7 @@ export function validateQuery<T>(schema: ZodType<T>): RequestHandler {
     next();
   };
 }
+
+export function getValidatedQuery<T>(res: Response): T {
+  return res.locals['query'] as T;
+}
