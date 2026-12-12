@@ -74,6 +74,28 @@ export const updateEventStatusSchema = z.object({
   ]),
 });
 
+const optionalTrimmedString = z
+  .string()
+  .trim()
+  .min(1, 'Filter value cannot be empty')
+  .max(200)
+  .optional();
+
+const optionalBigIntPaiseQuery = z
+  .string()
+  .trim()
+  .regex(/^\d+$/, 'Price must be a non-negative integer in paise')
+  .transform((value) => BigInt(value))
+  .optional();
+
+const optionalDateQuery = z
+  .string()
+  .trim()
+  .min(1, 'Date filter cannot be empty')
+  .refine((value) => !Number.isNaN(Date.parse(value)), 'Invalid date format')
+  .transform((value) => new Date(value))
+  .optional();
+
 export const listEventsQuerySchema = z.object({
   page: z.coerce.number().int().min(1, 'Page must be at least 1').default(1),
   limit: z.coerce
@@ -84,7 +106,38 @@ export const listEventsQuerySchema = z.object({
     .default(10),
 });
 
+export const searchEventsQuerySchema = listEventsQuerySchema
+  .extend({
+    q: optionalTrimmedString,
+    name: optionalTrimmedString,
+    venue: optionalTrimmedString,
+    category: optionalTrimmedString,
+    dateFrom: optionalDateQuery,
+    dateTo: optionalDateQuery,
+    minPrice: optionalBigIntPaiseQuery,
+    maxPrice: optionalBigIntPaiseQuery,
+  })
+  .refine(
+    (data) =>
+      data.minPrice === undefined || data.maxPrice === undefined || data.minPrice <= data.maxPrice,
+    {
+      message: 'minPrice cannot be greater than maxPrice',
+      path: ['minPrice'],
+    },
+  )
+  .refine(
+    (data) =>
+      data.dateFrom === undefined ||
+      data.dateTo === undefined ||
+      data.dateFrom.getTime() <= data.dateTo.getTime(),
+    {
+      message: 'dateFrom cannot be after dateTo',
+      path: ['dateFrom'],
+    },
+  );
+
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 export type UpdateEventStatusInput = z.infer<typeof updateEventStatusSchema>;
 export type ListEventsQueryInput = z.infer<typeof listEventsQuerySchema>;
+export type SearchEventsQueryInput = z.infer<typeof searchEventsQuerySchema>;

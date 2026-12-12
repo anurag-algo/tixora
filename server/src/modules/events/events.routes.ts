@@ -7,6 +7,7 @@ import {
   archiveEventController,
   createEventController,
   listEventsController,
+  searchEventsController,
   updateEventController,
   updateEventStatusController,
 } from './events.controller.js';
@@ -14,6 +15,7 @@ import {
   createEventSchema,
   eventIdParamsSchema,
   listEventsQuerySchema,
+  searchEventsQuerySchema,
   updateEventSchema,
   updateEventStatusSchema,
 } from './events.schema.js';
@@ -24,6 +26,7 @@ const requireAdmin = [authenticate, authorizeRoles(Role.ADMIN)];
 
 // Public discovery routes
 eventsRouter.get('/', validateQuery(listEventsQuerySchema), listEventsController);
+eventsRouter.get('/search', validateQuery(searchEventsQuerySchema), searchEventsController);
 
 // Admin event management routes
 eventsRouter.post('/', ...requireAdmin, validateBody(createEventSchema), createEventController);

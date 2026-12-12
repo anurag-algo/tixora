@@ -5,6 +5,7 @@ import { requireAuthenticatedUser } from '../../utils/authorization.js';
 import type {
   CreateEventInput,
   ListEventsQueryInput,
+  SearchEventsQueryInput,
   UpdateEventInput,
   UpdateEventStatusInput,
 } from './events.schema.js';
@@ -12,6 +13,7 @@ import {
   archiveEvent,
   createEvent,
   listPublishedEvents,
+  searchPublishedEvents,
   updateEvent,
   updateEventStatus,
 } from './events.service.js';
@@ -19,6 +21,13 @@ import {
 export async function listEventsController(_req: Request, res: Response): Promise<void> {
   const query = getValidatedQuery<ListEventsQueryInput>(res);
   const result = await listPublishedEvents(query);
+
+  sendSuccess(res, 200, 'Events retrieved successfully', result);
+}
+
+export async function searchEventsController(_req: Request, res: Response): Promise<void> {
+  const query = getValidatedQuery<SearchEventsQueryInput>(res);
+  const result = await searchPublishedEvents(query);
 
   sendSuccess(res, 200, 'Events retrieved successfully', result);
 }

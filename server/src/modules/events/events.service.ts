@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import type { Event, EventStatus } from '@prisma/client';
+import type { Event, EventStatus, Prisma } from '@prisma/client';
 import { AppError } from '../../utils/AppError.js';
 import {
   archiveEventRecord,
@@ -9,7 +9,12 @@ import {
   updateEventWithCapacityLock,
   type PublicDiscoveryEventRecord,
 } from './events.repository.js';
-import type { CreateEventInput, ListEventsQueryInput, UpdateEventInput } from './events.schema.js';
+import type {
+  CreateEventInput,
+  ListEventsQueryInput,
+  SearchEventsQueryInput,
+  UpdateEventInput,
+} from './events.schema.js';
 
 export interface PublicEventDto {
   id: string;
@@ -127,6 +132,60 @@ export async function listPublishedEvents(
   const { events, totalItems } = await findPublishedUpcomingEvents({
     page: query.page,
     limit: query.limit,
+  });
+
+  return {
+    events: events.map(toPublicDiscoveryEventDto),
+    pagination: buildPaginationMetadata(query.page, query.limit, totalItems),
+  };
+}
+
+export async function searchPublishedEvents(
+  query: SearchEventsQueryInput,
+): Promise<PaginatedEventsResponse> {
+  const filters: Prisma.EventWhereInput[] = [];
+
+  if (query.q !== undefined) {
+    filters.push({
+      OR: [
+        { name: { contains: query.q, mode: 'insensitive' } },
+        { venue: { contains: query.q, mode: 'insensitive' } },
+      ],
+    });
+  }
+
+  if (query.name !== undefined) {
+    filters.push({ name: { contains: query.name, mode: 'insensitive' } });
+  }
+
+  if (query.venue !== undefined) {
+    filters.push({ venue: { contains: query.venue, mode: 'insensitive' } });
+  }
+
+  if (query.category !== undefined) {
+    filters.push({ category: { equals: query.category, mode: 'insensitive' } });
+  }
+
+  if (query.dateFrom !== undefined) {
+    filters.push({ eventDateTime: { gte: query.dateFrom } });
+  }
+
+  if (query.dateTo !== undefined) {
+    filters.push({ eventDateTime: { lte: query.dateTo } });
+  }
+
+  if (query.minPrice !== undefined) {
+    filters.push({ ticketPricePaise: { gte: query.minPrice } });
+  }
+
+  if (query.maxPrice !== undefined) {
+    filters.push({ ticketPricePaise: { lte: query.maxPrice } });
+  }
+
+  const { events, totalItems } = await findPublishedUpcomingEvents({
+    page: query.page,
+    limit: query.limit,
+    extraWhere: filters,
   });
 
   return {
