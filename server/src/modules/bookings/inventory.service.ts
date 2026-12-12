@@ -131,15 +131,3 @@ export async function reserveLockedEventTickets(
     status: validEvent.status,
   };
 }
-
-/**
- * Lock the target event row (`FOR UPDATE`) and decrement available seats in one step.
- */
-export async function reserveEventTickets(
-  tx: Prisma.TransactionClient,
-  eventId: string,
-  ticketCount: number,
-): Promise<ReservedEventSnapshot> {
-  const lockedRow = await lockEventForBooking(tx, eventId);
-  return reserveLockedEventTickets(tx, lockedRow, ticketCount);
-}
