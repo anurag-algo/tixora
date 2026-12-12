@@ -1,7 +1,11 @@
 import { Router } from 'express';
 import { authenticate } from '../../middleware/authenticate.js';
 import { validateParams, validateQuery } from '../../middleware/validateRequest.js';
-import { getBookingDetailsController, listMyBookingsController } from './bookings.controller.js';
+import {
+  cancelBookingController,
+  getBookingDetailsController,
+  listMyBookingsController,
+} from './bookings.controller.js';
 import { bookingIdParamsSchema, listMyBookingsQuerySchema } from './bookings.schema.js';
 
 export const bookingsRouter = Router();
@@ -18,4 +22,10 @@ bookingsRouter.get(
   authenticate,
   validateParams(bookingIdParamsSchema),
   getBookingDetailsController,
+);
+bookingsRouter.post(
+  '/:id/cancel',
+  authenticate,
+  validateParams(bookingIdParamsSchema),
+  cancelBookingController,
 );

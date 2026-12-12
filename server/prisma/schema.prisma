@@ -95,6 +95,7 @@ model Booking {
   unitPricePaise   BigInt        @map("unit_price_paise")
   totalPricePaise  BigInt        @map("total_price_paise")
   status           BookingStatus @default(CONFIRMED)
+  cancelledAt      DateTime?     @map("cancelled_at")
   createdAt        DateTime      @default(now()) @map("created_at")
   updatedAt        DateTime      @updatedAt @map("updated_at")
 

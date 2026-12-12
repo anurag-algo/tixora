@@ -11,7 +11,11 @@ import {
 import * as bookingsRepository from './bookings.repository.js';
 import type { BookingWithEventRecord } from './bookings.repository.js';
 import type { ListMyBookingsQueryInput } from './bookings.schema.js';
-import { lockEventForBooking, reserveLockedEventTickets } from './inventory.service.js';
+import {
+  lockEventForBooking,
+  releaseLockedEventTickets,
+  reserveLockedEventTickets,
+} from './inventory.service.js';
 
 export interface BookingEventSummaryDto {
   id: string;
@@ -32,6 +36,7 @@ export interface BookingDetailsDto {
   unitPrice: string;
   totalPrice: string;
   status: BookingStatus;
+  cancelledAt: string | null;
   createdAt: string;
   updatedAt: string;
   event: BookingEventSummaryDto;
@@ -57,6 +62,7 @@ export function toBookingDetailsDto(booking: BookingWithEventRecord): BookingDet
     unitPrice: booking.unitPricePaise.toString(),
     totalPrice: booking.totalPricePaise.toString(),
     status: booking.status,
+    cancelledAt: booking.cancelledAt ? booking.cancelledAt.toISOString() : null,
     createdAt: booking.createdAt.toISOString(),
     updatedAt: booking.updatedAt.toISOString(),
     event: {
@@ -208,4 +214,48 @@ export async function getBookingById(
   });
 
   return toBookingDetailsDto(booking);
+}
+
+export async function cancelBooking(
+  bookingId: string,
+  actor: ResourceAccessActor,
+): Promise<BookingDetailsDto> {
+  const initialBooking = await bookingsRepository.findBookingById(bookingId);
+  if (!initialBooking) {
+    throw new AppError('Booking not found', 404, 'BOOKING_NOT_FOUND');
+  }
+
+  assertResourceAccess({
+    actor,
+    ownerId: initialBooking.userId,
+    allowAdmin: true,
+  });
+
+  const cancelledBooking = await bookingsRepository.runWithMappedPrismaErrors(() =>
+    bookingsRepository.runBookingTransaction(async (tx) => {
+      // Lock the Event row BEFORE locking the Booking row to prevent lock-inversion deadlocks.
+      const lockedEvent = await lockEventForBooking(tx, initialBooking.eventId);
+      const lockedBooking = await bookingsRepository.lockBookingForUpdate(tx, bookingId);
+
+      if (!lockedBooking) {
+        throw new AppError('Booking not found', 404, 'BOOKING_NOT_FOUND');
+      }
+
+      assertResourceAccess({
+        actor,
+        ownerId: lockedBooking.userId,
+        allowAdmin: true,
+      });
+
+      if (lockedBooking.status !== BookingStatus.CONFIRMED) {
+        throw new AppError('Booking is already cancelled', 409, 'BOOKING_ALREADY_CANCELLED');
+      }
+
+      await releaseLockedEventTickets(tx, lockedEvent, lockedBooking.ticketCount);
+
+      return bookingsRepository.markBookingCancelledRecord(tx, bookingId);
+    }),
+  );
+
+  return toBookingDetailsDto(cancelledBooking);
 }

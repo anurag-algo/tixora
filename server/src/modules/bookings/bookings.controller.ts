@@ -4,7 +4,12 @@ import { sendSuccess } from '../../utils/apiResponse.js';
 import { requireAuthenticatedUser } from '../../utils/authorization.js';
 import { parseIdempotencyKeyHeader } from './bookings.domain.js';
 import type { CreateBookingInput, ListMyBookingsQueryInput } from './bookings.schema.js';
-import { createBooking, getBookingById, listMyBookings } from './bookings.service.js';
+import {
+  cancelBooking,
+  createBooking,
+  getBookingById,
+  listMyBookings,
+} from './bookings.service.js';
 
 export async function createBookingController(
   req: Request<{ id: string }, unknown, CreateBookingInput>,
@@ -43,4 +48,14 @@ export async function getBookingDetailsController(
   const booking = await getBookingById(req.params.id, actor);
 
   sendSuccess(res, 200, 'Booking details retrieved successfully', { booking });
+}
+
+export async function cancelBookingController(
+  req: Request<{ id: string }>,
+  res: Response,
+): Promise<void> {
+  const actor = requireAuthenticatedUser(req);
+  const booking = await cancelBooking(req.params.id, actor);
+
+  sendSuccess(res, 200, 'Booking cancelled successfully', { booking });
 }

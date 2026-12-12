@@ -1,4 +1,4 @@
-import { type BookingStatus, Prisma } from '@prisma/client';
+import { BookingStatus, Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma.js';
 import { withPrismaErrorMapping } from '../../utils/prismaErrors.js';
 
@@ -57,6 +57,14 @@ export interface FindUserBookingsInput {
 export interface FindUserBookingsResult {
   bookings: BookingWithEventRecord[];
   totalItems: number;
+}
+
+export interface LockedBookingRow {
+  id: string;
+  eventId: string;
+  userId: string;
+  ticketCount: number;
+  status: BookingStatus;
 }
 
 export interface DeadlockRetryOptions {
@@ -211,4 +219,37 @@ export async function findBookingById(bookingId: string): Promise<BookingWithEve
       include: BOOKING_WITH_EVENT_INCLUDE,
     }),
   );
+}
+
+export async function lockBookingForUpdate(
+  tx: Prisma.TransactionClient,
+  bookingId: string,
+): Promise<LockedBookingRow | null> {
+  const rows = await tx.$queryRaw<LockedBookingRow[]>`
+    SELECT
+      id,
+      event_id AS "eventId",
+      user_id AS "userId",
+      ticket_count AS "ticketCount",
+      status
+    FROM bookings
+    WHERE id = ${bookingId}
+    FOR UPDATE
+  `;
+
+  return rows[0] ?? null;
+}
+
+export async function markBookingCancelledRecord(
+  tx: Prisma.TransactionClient,
+  bookingId: string,
+): Promise<BookingWithEventRecord> {
+  return tx.booking.update({
+    where: { id: bookingId },
+    data: {
+      status: BookingStatus.CANCELLED,
+      cancelledAt: new Date(),
+    },
+    include: BOOKING_WITH_EVENT_INCLUDE,
+  });
 }

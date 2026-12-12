@@ -57,23 +57,10 @@ export async function lockEventForBooking(
   return rows[0] ?? null;
 }
 
-async function assertEventCanFulfillBooking(
+async function assertLockedEventInventoryConsistent(
   tx: Prisma.TransactionClient,
-  lockedEvent: LockedBookableEventRow | null,
-  ticketCount: number,
-): Promise<LockedBookableEventRow> {
-  if (!lockedEvent || lockedEvent.deletedAt !== null) {
-    throw new AppError('Event not found', 404, 'EVENT_NOT_FOUND');
-  }
-
-  if (lockedEvent.status !== EventStatus.PUBLISHED) {
-    throw new AppError('Event is not open for booking', 409, 'EVENT_NOT_BOOKABLE');
-  }
-
-  if (lockedEvent.hasStarted) {
-    throw new AppError('Event has already started', 409, 'EVENT_ALREADY_STARTED');
-  }
-
+  lockedEvent: LockedBookableEventRow,
+): Promise<number> {
   const confirmedAggregate = await tx.booking.aggregate({
     where: {
       eventId: lockedEvent.id,
@@ -95,8 +82,12 @@ async function assertEventCanFulfillBooking(
     throw new AppError('Event inventory invariant violated', 409, 'INVENTORY_INVARIANT_VIOLATION');
   }
 
-  if (lockedEvent.availableSeats < ticketCount) {
-    throw new AppError('Insufficient tickets available', 409, 'INSUFFICIENT_SEATS');
+  return confirmedTickets;
+}
+
+function assertActiveEventRow(lockedEvent: LockedBookableEventRow | null): LockedBookableEventRow {
+  if (!lockedEvent || lockedEvent.deletedAt !== null) {
+    throw new AppError('Event not found', 404, 'EVENT_NOT_FOUND');
   }
 
   return lockedEvent;
@@ -111,23 +102,71 @@ export async function reserveLockedEventTickets(
   lockedRow: LockedBookableEventRow | null,
   ticketCount: number,
 ): Promise<ReservedEventSnapshot> {
-  const validEvent = await assertEventCanFulfillBooking(tx, lockedRow, ticketCount);
+  const activeEvent = assertActiveEventRow(lockedRow);
+
+  if (activeEvent.status !== EventStatus.PUBLISHED) {
+    throw new AppError('Event is not open for booking', 409, 'EVENT_NOT_BOOKABLE');
+  }
+
+  if (activeEvent.hasStarted) {
+    throw new AppError('Event has already started', 409, 'EVENT_ALREADY_STARTED');
+  }
+
+  await assertLockedEventInventoryConsistent(tx, activeEvent);
+
+  if (activeEvent.availableSeats < ticketCount) {
+    throw new AppError('Insufficient tickets available', 409, 'INSUFFICIENT_SEATS');
+  }
 
   await tx.event.update({
-    where: { id: validEvent.id },
+    where: { id: activeEvent.id },
     data: {
-      availableSeats: validEvent.availableSeats - ticketCount,
+      availableSeats: activeEvent.availableSeats - ticketCount,
     },
   });
 
   return {
-    id: validEvent.id,
-    code: validEvent.code,
-    name: validEvent.name,
-    venue: validEvent.venue,
-    category: validEvent.category,
-    eventDateTime: validEvent.eventDateTime,
-    ticketPricePaise: validEvent.ticketPricePaise,
-    status: validEvent.status,
+    id: activeEvent.id,
+    code: activeEvent.code,
+    name: activeEvent.name,
+    venue: activeEvent.venue,
+    category: activeEvent.category,
+    eventDateTime: activeEvent.eventDateTime,
+    ticketPricePaise: activeEvent.ticketPricePaise,
+    status: activeEvent.status,
   };
+}
+
+/**
+ * Validate a pre-locked event row against DB start time and inventory invariant, then restore
+ * cancelled tickets atomically using the caller's transaction client.
+ */
+export async function releaseLockedEventTickets(
+  tx: Prisma.TransactionClient,
+  lockedRow: LockedBookableEventRow | null,
+  ticketCount: number,
+): Promise<void> {
+  const activeEvent = assertActiveEventRow(lockedRow);
+
+  if (activeEvent.hasStarted) {
+    throw new AppError(
+      'Cannot cancel booking after event has started',
+      409,
+      'EVENT_ALREADY_STARTED',
+    );
+  }
+
+  await assertLockedEventInventoryConsistent(tx, activeEvent);
+
+  const restoredAvailableSeats = activeEvent.availableSeats + ticketCount;
+  if (restoredAvailableSeats > activeEvent.totalSeats) {
+    throw new AppError('Event inventory invariant violated', 409, 'INVENTORY_INVARIANT_VIOLATION');
+  }
+
+  await tx.event.update({
+    where: { id: activeEvent.id },
+    data: {
+      availableSeats: restoredAvailableSeats,
+    },
+  });
 }
