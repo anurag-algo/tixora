@@ -8,6 +8,7 @@ import {
 } from './bookings.domain.js';
 import * as bookingsRepository from './bookings.repository.js';
 import type { BookingWithEventRecord } from './bookings.repository.js';
+import type { ListMyBookingsQueryInput } from './bookings.schema.js';
 import { lockEventForBooking, reserveLockedEventTickets } from './inventory.service.js';
 
 export interface BookingEventSummaryDto {
@@ -37,6 +38,20 @@ export interface BookingDetailsDto {
 export interface CreateBookingResult {
   booking: BookingDetailsDto;
   replayed: boolean;
+}
+
+export interface BookingPaginationMetadata {
+  page: number;
+  limit: number;
+  totalItems: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+}
+
+export interface PaginatedBookingsResponse {
+  bookings: BookingDetailsDto[];
+  pagination: BookingPaginationMetadata;
 }
 
 export function toBookingDetailsDto(booking: BookingWithEventRecord): BookingDetailsDto {
@@ -165,4 +180,30 @@ export async function createBooking(
       throw error;
     }
   });
+}
+
+export async function listMyBookings(
+  userId: string,
+  query: ListMyBookingsQueryInput,
+): Promise<PaginatedBookingsResponse> {
+  const { bookings, totalItems } = await bookingsRepository.findUserBookings({
+    userId,
+    page: query.page,
+    limit: query.limit,
+    status: query.status,
+  });
+
+  const totalPages = totalItems === 0 ? 0 : Math.ceil(totalItems / query.limit);
+
+  return {
+    bookings: bookings.map(toBookingDetailsDto),
+    pagination: {
+      page: query.page,
+      limit: query.limit,
+      totalItems,
+      totalPages,
+      hasNextPage: query.page < totalPages,
+      hasPreviousPage: query.page > 1 && totalItems > 0,
+    },
+  };
 }

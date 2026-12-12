@@ -1,9 +1,10 @@
 import type { Request, Response } from 'express';
+import { getValidatedQuery } from '../../middleware/validateRequest.js';
 import { sendSuccess } from '../../utils/apiResponse.js';
 import { requireAuthenticatedUser } from '../../utils/authorization.js';
 import { parseIdempotencyKeyHeader } from './bookings.domain.js';
-import type { CreateBookingInput } from './bookings.schema.js';
-import { createBooking } from './bookings.service.js';
+import type { CreateBookingInput, ListMyBookingsQueryInput } from './bookings.schema.js';
+import { createBooking, listMyBookings } from './bookings.service.js';
 
 export async function createBookingController(
   req: Request<{ id: string }, unknown, CreateBookingInput>,
@@ -24,4 +25,12 @@ export async function createBookingController(
     replayed ? 'Existing booking retrieved successfully' : 'Booking confirmed successfully',
     { booking },
   );
+}
+
+export async function listMyBookingsController(req: Request, res: Response): Promise<void> {
+  const actor = requireAuthenticatedUser(req);
+  const query = getValidatedQuery<ListMyBookingsQueryInput>(res);
+  const result = await listMyBookings(actor.id, query);
+
+  sendSuccess(res, 200, 'Booking history retrieved successfully', result);
 }

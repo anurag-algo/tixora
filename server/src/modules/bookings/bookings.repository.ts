@@ -47,6 +47,18 @@ export interface CreateIdempotencyRecordInput {
   bookingId: string;
 }
 
+export interface FindUserBookingsInput {
+  userId: string;
+  page: number;
+  limit: number;
+  status?: BookingStatus;
+}
+
+export interface FindUserBookingsResult {
+  bookings: BookingWithEventRecord[];
+  totalItems: number;
+}
+
 export interface DeadlockRetryOptions {
   maxRetries?: number;
   baseDelayMs?: number;
@@ -162,5 +174,32 @@ export async function createBookingRecord(
   return tx.booking.create({
     data,
     include: BOOKING_WITH_EVENT_INCLUDE,
+  });
+}
+
+export async function findUserBookings({
+  userId,
+  page,
+  limit,
+  status,
+}: FindUserBookingsInput): Promise<FindUserBookingsResult> {
+  return withPrismaErrorMapping(async () => {
+    const where: Prisma.BookingWhereInput = {
+      userId,
+      ...(status !== undefined ? { status } : {}),
+    };
+
+    const [bookings, totalItems] = await Promise.all([
+      prisma.booking.findMany({
+        where,
+        include: BOOKING_WITH_EVENT_INCLUDE,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.booking.count({ where }),
+    ]);
+
+    return { bookings, totalItems };
   });
 }
