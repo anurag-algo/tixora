@@ -165,12 +165,14 @@ describe('Inventory integrity, lock ordering, DB time, and mixed concurrency', (
 
     const concurrentRequests = [
       // 5 concurrent bookings for 3 seats each (15 seats requested)
-      ...buyers.slice(1).map(({ token }) =>
-        request(app)
-          .post(`${EVENTS_ENDPOINT}/${event.id}/book`)
-          .set('Authorization', `Bearer ${token}`)
-          .send({ ticketCount: 3 }),
-      ),
+      ...buyers
+        .slice(1)
+        .map(({ token }) =>
+          request(app)
+            .post(`${EVENTS_ENDPOINT}/${event.id}/book`)
+            .set('Authorization', `Bearer ${token}`)
+            .send({ ticketCount: 3 }),
+        ),
       // Concurrent cancellation of the seeded 5-seat booking
       request(app)
         .post(`${BOOKINGS_ENDPOINT}/${seededBooking.id}/cancel`)

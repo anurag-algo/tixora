@@ -95,6 +95,12 @@ async function assertLockedEventInventoryConsistent(
   return confirmedTickets;
 }
 
+function assertPositiveInteger(value: number, fieldName: string): void {
+  if (!Number.isInteger(value) || value < 1) {
+    throw new AppError(`${fieldName} must be a positive integer`, 400, 'VALIDATION_ERROR');
+  }
+}
+
 function assertActiveEventRow(lockedEvent: LockedBookableEventRow | null): LockedBookableEventRow {
   if (!lockedEvent || lockedEvent.deletedAt !== null) {
     throw new AppError('Event not found', 404, 'EVENT_NOT_FOUND');
@@ -112,6 +118,7 @@ export async function reserveLockedEventTickets(
   lockedRow: LockedBookableEventRow | null,
   ticketCount: number,
 ): Promise<ReservedEventSnapshot> {
+  assertPositiveInteger(ticketCount, 'ticketCount');
   const activeEvent = assertActiveEventRow(lockedRow);
 
   if (activeEvent.status !== EventStatus.PUBLISHED) {
@@ -156,6 +163,7 @@ export async function releaseLockedEventTickets(
   lockedRow: LockedBookableEventRow | null,
   ticketCount: number,
 ): Promise<void> {
+  assertPositiveInteger(ticketCount, 'ticketCount');
   const activeEvent = assertActiveEventRow(lockedRow);
 
   if (activeEvent.hasStarted) {
@@ -204,6 +212,7 @@ export async function addEventSeatsCapacity(
   additionalSeats: number,
   maxCapacity = DEFAULT_MAX_EVENT_CAPACITY,
 ): Promise<Event> {
+  assertPositiveInteger(additionalSeats, 'additionalSeats');
   const activeEvent = assertActiveEventRow(lockedRow);
   assertEventCapacityModifiable(activeEvent);
   await assertLockedEventInventoryConsistent(tx, activeEvent);
@@ -236,6 +245,7 @@ export async function setLockedEventTotalCapacity(
   newTotalSeats: number,
   options: { checkModifiableStatus?: boolean } = {},
 ): Promise<Event> {
+  assertPositiveInteger(newTotalSeats, 'totalSeats');
   const activeEvent = assertActiveEventRow(lockedRow);
   if (options.checkModifiableStatus ?? true) {
     assertEventCapacityModifiable(activeEvent);
