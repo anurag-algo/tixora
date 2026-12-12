@@ -3,6 +3,10 @@ import { z } from 'zod';
 const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_LENGTH = 128;
 
+export function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
 const normalizedEmailSchema = z
   .string()
   .trim()
