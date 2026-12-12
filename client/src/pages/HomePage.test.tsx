@@ -149,9 +149,7 @@ describe('HomePage discovery and Stitch layout', () => {
 
     renderHomePage();
 
-    expect(
-      await screen.findByText(/no upcoming events published yet/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/no upcoming events published yet/i)).toBeInTheDocument();
     expect(screen.queryByText('Monsoon Echoes: Indie Night Live')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /preview sample indian lineup/i }));
