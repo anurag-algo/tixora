@@ -40,7 +40,7 @@ export async function getBookingDetailsController(
   res: Response,
 ): Promise<void> {
   const actor = requireAuthenticatedUser(req);
-  const booking = await getBookingById(req.params.id, { id: actor.id, role: actor.role });
+  const booking = await getBookingById(req.params.id, actor);
 
   sendSuccess(res, 200, 'Booking details retrieved successfully', { booking });
 }
