@@ -187,6 +187,8 @@ export async function listPublishedEvents(
   const { events, totalItems } = await findPublishedUpcomingEvents({
     page: query.page,
     limit: query.limit,
+    sortBy: query.sortBy,
+    sortOrder: query.sortOrder,
   });
 
   return toPaginatedEventsResponse(query.page, query.limit, events, totalItems);
@@ -198,6 +200,8 @@ export async function searchPublishedEvents(
   const { events, totalItems } = await findPublishedUpcomingEvents({
     page: query.page,
     limit: query.limit,
+    sortBy: query.sortBy,
+    sortOrder: query.sortOrder,
     extraWhere: buildSearchEventFilters(query),
   });
 

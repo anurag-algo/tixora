@@ -96,6 +96,15 @@ const optionalDateQuery = z
   .transform((value) => new Date(value))
   .optional();
 
+export const eventSortBySchema = z
+  .enum(['eventDateTime', 'ticketPrice', 'name'])
+  .default('eventDateTime');
+
+export const eventSortOrderSchema = z
+  .enum(['asc', 'desc', 'ASC', 'DESC'])
+  .default('asc')
+  .transform((value) => value.toLowerCase() as 'asc' | 'desc');
+
 export const listEventsQuerySchema = z.object({
   page: z.coerce.number().int().min(1, 'Page must be at least 1').default(1),
   limit: z.coerce
@@ -104,6 +113,8 @@ export const listEventsQuerySchema = z.object({
     .min(1, 'Limit must be at least 1')
     .max(100, 'Limit must be at most 100')
     .default(10),
+  sortBy: eventSortBySchema,
+  sortOrder: eventSortOrderSchema,
 });
 
 export const searchEventsQuerySchema = listEventsQuerySchema

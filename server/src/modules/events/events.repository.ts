@@ -76,9 +76,14 @@ export type PublicDiscoveryEventRecord = Prisma.EventGetPayload<{
   select: typeof PUBLIC_DISCOVERY_EVENT_SELECT;
 }>;
 
+export type EventSortField = 'eventDateTime' | 'ticketPrice' | 'name';
+export type SortDirection = 'asc' | 'desc';
+
 export interface FindPublishedEventsInput {
   page: number;
   limit: number;
+  sortBy?: EventSortField;
+  sortOrder?: SortDirection;
 }
 
 export interface FindPublishedEventsResult {
@@ -266,9 +271,26 @@ export function buildBasePublicEventWhere(now = new Date()): Prisma.EventWhereIn
   };
 }
 
+function buildEventOrderBy(
+  sortBy: EventSortField = 'eventDateTime',
+  sortOrder: SortDirection = 'asc',
+): Prisma.EventOrderByWithRelationInput[] {
+  switch (sortBy) {
+    case 'ticketPrice':
+      return [{ ticketPricePaise: sortOrder }, { id: 'asc' }];
+    case 'name':
+      return [{ name: sortOrder }, { id: 'asc' }];
+    case 'eventDateTime':
+    default:
+      return [{ eventDateTime: sortOrder }, { id: 'asc' }];
+  }
+}
+
 export async function findPublishedUpcomingEvents({
   page,
   limit,
+  sortBy = 'eventDateTime',
+  sortOrder = 'asc',
   extraWhere,
 }: FindPublishedEventsInput & {
   extraWhere?: Prisma.EventWhereInput[];
@@ -282,7 +304,7 @@ export async function findPublishedUpcomingEvents({
       prisma.event.findMany({
         where,
         select: PUBLIC_DISCOVERY_EVENT_SELECT,
-        orderBy: [{ eventDateTime: 'asc' }, { id: 'asc' }],
+        orderBy: buildEventOrderBy(sortBy, sortOrder),
         skip: (page - 1) * limit,
         take: limit,
       }),
