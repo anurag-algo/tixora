@@ -4,7 +4,12 @@ import {
   withPrismaErrorMapping,
   type PrismaErrorMappingOptions,
 } from '../../utils/prismaErrors.js';
-import { addEventSeatsCapacity, lockEventForBooking } from '../inventory/inventory.service.js';
+import { withDeadlockRetry } from '../../utils/transactionRetry.js';
+import {
+  addEventSeatsCapacity,
+  lockEventForBooking,
+  type LockedBookableEventRow,
+} from '../inventory/inventory.service.js';
 import {
   buildEventOrderBy,
   isEventInventoryConsistent,
@@ -322,14 +327,28 @@ export async function findPublishedEventById(
   );
 }
 
+export async function runLockedEventInventoryMutation<T>(
+  eventId: string,
+  operation: (
+    tx: Prisma.TransactionClient,
+    lockedEvent: LockedBookableEventRow | null,
+  ) => Promise<T>,
+): Promise<T> {
+  return withPrismaErrorMapping(() =>
+    withDeadlockRetry(() =>
+      prisma.$transaction(async (tx) => {
+        const lockedEvent = await lockEventForBooking(tx, eventId);
+        return operation(tx, lockedEvent);
+      }),
+    ),
+  );
+}
+
 export async function addEventSeatsWithLock(
   eventId: string,
   additionalSeats: number,
 ): Promise<Event> {
-  return withPrismaErrorMapping(() =>
-    prisma.$transaction(async (tx) => {
-      const lockedEvent = await lockEventForBooking(tx, eventId);
-      return addEventSeatsCapacity(tx, lockedEvent, additionalSeats);
-    }),
+  return runLockedEventInventoryMutation(eventId, (tx, lockedEvent) =>
+    addEventSeatsCapacity(tx, lockedEvent, additionalSeats),
   );
 }
