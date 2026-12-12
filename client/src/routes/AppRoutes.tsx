@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom';
 import { MainLayout } from '../layouts/MainLayout';
+import { EventDetailsPage } from '../pages/EventDetailsPage';
 import { HomePage } from '../pages/HomePage';
 import { PlaceholderPage } from '../pages/PlaceholderPage';
 
@@ -8,12 +9,13 @@ export function AppRoutes() {
     <Routes>
       <Route element={<MainLayout />}>
         <Route path="/" element={<HomePage />} />
+        <Route path="/events/:id" element={<EventDetailsPage />} />
         <Route
-          path="/events/:id"
+          path="/events/:id/book"
           element={
             <PlaceholderPage
-              title="Event Details"
-              description="Full event details, live seat availability, and ticket selection will be unlocked in the next batch."
+              title="Ticket Booking"
+              description="Customer booking checkout and confirmation will be enabled in the next batch."
             />
           }
         />

@@ -66,7 +66,7 @@ describe('EventDetailsPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('EVT-2026-INDIE')).toBeInTheDocument();
     expect(screen.getByText('NSCI Dome · Mumbai')).toBeInTheDocument();
-    expect(screen.getByText(/12 of 500 seats available/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/12 of 500 seats available/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText('₹2,499').length).toBeGreaterThan(0);
 
     const bookLink = screen.getByRole('link', { name: /book tickets/i });
@@ -89,7 +89,7 @@ describe('EventDetailsPage', () => {
 
     renderEventDetails();
 
-    expect(await screen.findByText('Sold Out')).toBeInTheDocument();
+    expect((await screen.findAllByText('Sold Out')).length).toBeGreaterThan(0);
     expect(screen.getByText(/all tickets for this event have been booked/i)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /book tickets/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /unavailable/i })).toBeDisabled();
@@ -103,8 +103,10 @@ describe('EventDetailsPage', () => {
 
     renderEventDetails();
 
-    expect(await screen.findByText('Event Started')).toBeInTheDocument();
-    expect(screen.getByText(/booking has closed because this event has already started/i)).toBeInTheDocument();
+    expect((await screen.findAllByText('Event Started')).length).toBeGreaterThan(0);
+    expect(
+      screen.getByText(/booking has closed because this event has already started/i),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /book tickets/i })).not.toBeInTheDocument();
   });
 

@@ -61,11 +61,21 @@ export async function fetchPublishedEventById(id: string): Promise<PublicDiscove
 
 interface AxiosErrorShape {
   response?: {
+    status?: unknown;
     data?: {
       message?: unknown;
     };
   };
   message?: unknown;
+}
+
+export function isNotFoundOrInvalidIdError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+
+  const status = (error as AxiosErrorShape).response?.status;
+  return status === 404 || status === 400;
 }
 
 export function getApiErrorMessage(error: unknown): string {

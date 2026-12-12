@@ -52,9 +52,28 @@ describe('AppRoutes and MainLayout routing', () => {
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
   });
 
-  it('renders clean placeholder screens for upcoming batches and 404 routes', () => {
+  it('renders EventDetailsPage, booking placeholder, auth placeholders, and 404 routes cleanly', async () => {
+    vi.spyOn(eventsApi, 'fetchPublishedEventById').mockResolvedValueOnce({
+      id: '11111111-1111-1111-1111-111111111111',
+      code: 'EVT-2026-INDIE',
+      name: 'Prateek Kuhad Live in Mumbai',
+      description: 'Concert in Mumbai.',
+      venue: 'NSCI Dome · Mumbai',
+      category: 'Concerts',
+      eventDateTime: '2028-12-19T14:30:00.000Z',
+      ticketPrice: '249900',
+      totalSeats: 500,
+      availableSeats: 40,
+      status: 'PUBLISHED',
+    });
+
     renderWithRoute('/events/11111111-1111-1111-1111-111111111111');
-    expect(screen.getByRole('heading', { name: /event details/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Prateek Kuhad Live in Mumbai' }),
+    ).toBeInTheDocument();
+
+    renderWithRoute('/events/11111111-1111-1111-1111-111111111111/book');
+    expect(screen.getByRole('heading', { name: /ticket booking/i })).toBeInTheDocument();
 
     renderWithRoute('/login');
     expect(screen.getByRole('heading', { name: /sign in to tixora/i })).toBeInTheDocument();

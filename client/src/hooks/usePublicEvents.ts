@@ -1,6 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
-import { fetchPublishedEvents, searchPublishedEvents } from '../services/eventsApi';
-import type { EventSortBy, PaginatedEventsData, SortOrder } from '../types/event';
+import {
+  fetchPublishedEventById,
+  fetchPublishedEvents,
+  searchPublishedEvents,
+} from '../services/eventsApi';
+import type {
+  EventSortBy,
+  PaginatedEventsData,
+  PublicDiscoveryEvent,
+  SortOrder,
+} from '../types/event';
 
 export interface DiscoveryFilterState {
   q: string;
@@ -91,4 +100,12 @@ export function useHomepageEvents(filters: DiscoveryFilterState) {
     retryDiscovery: activeDiscoveryQuery.refetch,
     filtersApplied,
   };
+}
+
+export function useEventDetails(eventId: string | undefined) {
+  return useQuery<PublicDiscoveryEvent>({
+    queryKey: ['events', 'public', 'detail', eventId],
+    enabled: Boolean(eventId),
+    queryFn: () => fetchPublishedEventById(eventId!),
+  });
 }
