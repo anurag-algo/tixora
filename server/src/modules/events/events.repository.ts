@@ -1,6 +1,7 @@
 import { BookingStatus, EventStatus, type Event, type Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma.js';
 import { withPrismaErrorMapping } from '../../utils/prismaErrors.js';
+import { isEventInventoryConsistent, isValidStatusTransition } from './events.domain.js';
 
 export const EVENT_CODE_CONFLICT_MESSAGE = 'An event with this code already exists';
 export const EVENT_CODE_CONFLICT_CODE = 'EVENT_CODE_ALREADY_EXISTS';
@@ -39,13 +40,6 @@ export type TransitionEventStatusResult =
   | { status: 'past_date' }
   | { status: 'inventory_violation' }
   | { status: 'updated'; event: Event };
-
-const ALLOWED_STATUS_TRANSITIONS: Record<EventStatus, ReadonlyArray<EventStatus>> = {
-  [EventStatus.DRAFT]: [EventStatus.PUBLISHED, EventStatus.CANCELLED],
-  [EventStatus.PUBLISHED]: [EventStatus.CANCELLED, EventStatus.COMPLETED],
-  [EventStatus.CANCELLED]: [],
-  [EventStatus.COMPLETED]: [],
-};
 
 export interface LockedEventRow {
   id: string;
@@ -181,16 +175,13 @@ export async function transitionEventStatus(
         return { status: 'not_found' };
       }
 
-      const allowedTargets = ALLOWED_STATUS_TRANSITIONS[existing.status];
-      if (!allowedTargets.includes(nextStatus)) {
+      if (!isValidStatusTransition(existing.status, nextStatus)) {
         return { status: 'invalid_transition', from: existing.status, to: nextStatus };
       }
 
       const confirmedTickets = await sumConfirmedBookingTickets(tx, eventId);
       if (
-        existing.totalSeats < 1 ||
-        existing.availableSeats < 0 ||
-        existing.totalSeats !== existing.availableSeats + confirmedTickets
+        !isEventInventoryConsistent(existing.totalSeats, existing.availableSeats, confirmedTickets)
       ) {
         return { status: 'inventory_violation' };
       }
