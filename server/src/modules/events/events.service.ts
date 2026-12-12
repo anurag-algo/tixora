@@ -8,6 +8,7 @@ import {
   createEventRecord,
   findPublishedEventById,
   findPublishedUpcomingEvents,
+  setEventCapacityWithLock,
   transitionEventStatus,
   updateEventWithCapacityLock,
   type PublicDiscoveryEventRecord,
@@ -289,5 +290,13 @@ export async function addEventSeats(
   additionalSeats: number,
 ): Promise<PublicEventDto> {
   const updatedEvent = await addEventSeatsWithLock(eventId, additionalSeats);
+  return toPublicEventDto(updatedEvent);
+}
+
+export async function updateEventCapacity(
+  eventId: string,
+  totalSeats: number,
+): Promise<PublicEventDto> {
+  const updatedEvent = await setEventCapacityWithLock(eventId, totalSeats);
   return toPublicEventDto(updatedEvent);
 }

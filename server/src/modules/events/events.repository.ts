@@ -8,6 +8,7 @@ import { withDeadlockRetry } from '../../utils/transactionRetry.js';
 import {
   addEventSeatsCapacity,
   lockEventForBooking,
+  setLockedEventTotalCapacity,
   type LockedBookableEventRow,
 } from '../inventory/inventory.service.js';
 import {
@@ -350,5 +351,14 @@ export async function addEventSeatsWithLock(
 ): Promise<Event> {
   return runLockedEventInventoryMutation(eventId, (tx, lockedEvent) =>
     addEventSeatsCapacity(tx, lockedEvent, additionalSeats),
+  );
+}
+
+export async function setEventCapacityWithLock(
+  eventId: string,
+  totalSeats: number,
+): Promise<Event> {
+  return runLockedEventInventoryMutation(eventId, (tx, lockedEvent) =>
+    setLockedEventTotalCapacity(tx, lockedEvent, totalSeats),
   );
 }

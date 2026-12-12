@@ -38,6 +38,10 @@ export const addEventSeatsSchema = z.object({
     .max(MAX_EVENT_SEATS, 'Additional seats exceeds maximum supported capacity'),
 });
 
+export const updateEventCapacitySchema = z.object({
+  totalSeats: totalSeatsSchema,
+});
+
 export const createEventSchema = z.object({
   code: eventCodeSchema.optional(),
   name: z
@@ -161,5 +165,6 @@ export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 export type UpdateEventStatusInput = z.infer<typeof updateEventStatusSchema>;
 export type AddEventSeatsInput = z.infer<typeof addEventSeatsSchema>;
+export type UpdateEventCapacityInput = z.infer<typeof updateEventCapacitySchema>;
 export type ListEventsQueryInput = z.infer<typeof listEventsQuerySchema>;
 export type SearchEventsQueryInput = z.infer<typeof searchEventsQuerySchema>;

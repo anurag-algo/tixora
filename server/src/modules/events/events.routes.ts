@@ -12,6 +12,7 @@ import {
   getEventDetailsController,
   listEventsController,
   searchEventsController,
+  updateEventCapacityController,
   updateEventController,
   updateEventStatusController,
 } from './events.controller.js';
@@ -21,6 +22,7 @@ import {
   eventIdParamsSchema,
   listEventsQuerySchema,
   searchEventsQuerySchema,
+  updateEventCapacitySchema,
   updateEventSchema,
   updateEventStatusSchema,
 } from './events.schema.js';
@@ -72,4 +74,11 @@ eventsRouter.post(
   validateParams(eventIdParamsSchema),
   validateBody(addEventSeatsSchema),
   addEventSeatsController,
+);
+eventsRouter.patch(
+  '/:id/capacity',
+  ...requireAdmin,
+  validateParams(eventIdParamsSchema),
+  validateBody(updateEventCapacitySchema),
+  updateEventCapacityController,
 );

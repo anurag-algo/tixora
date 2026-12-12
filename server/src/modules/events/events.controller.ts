@@ -7,6 +7,7 @@ import type {
   CreateEventInput,
   ListEventsQueryInput,
   SearchEventsQueryInput,
+  UpdateEventCapacityInput,
   UpdateEventInput,
   UpdateEventStatusInput,
 } from './events.schema.js';
@@ -18,6 +19,7 @@ import {
   listPublishedEvents,
   searchPublishedEvents,
   updateEvent,
+  updateEventCapacity,
   updateEventStatus,
 } from './events.service.js';
 
@@ -88,4 +90,13 @@ export async function addEventSeatsController(
   const event = await addEventSeats(req.params.id, req.body.additionalSeats);
 
   sendSuccess(res, 200, 'Event seats added successfully', { event });
+}
+
+export async function updateEventCapacityController(
+  req: Request<{ id: string }, unknown, UpdateEventCapacityInput>,
+  res: Response,
+): Promise<void> {
+  const event = await updateEventCapacity(req.params.id, req.body.totalSeats);
+
+  sendSuccess(res, 200, 'Event capacity updated successfully', { event });
 }

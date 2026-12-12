@@ -217,3 +217,33 @@ export async function addEventSeatsCapacity(
     },
   });
 }
+
+/**
+ * Set a new `totalSeats` capacity on a pre-locked active event and recalculate `availableSeats`
+ * from confirmed bookings using the caller's transaction client.
+ */
+export async function setLockedEventTotalCapacity(
+  tx: Prisma.TransactionClient,
+  lockedRow: LockedBookableEventRow | null,
+  newTotalSeats: number,
+): Promise<Event> {
+  const activeEvent = assertActiveEventRow(lockedRow);
+  assertEventCapacityModifiable(activeEvent);
+  const confirmedTickets = await assertLockedEventInventoryConsistent(tx, activeEvent);
+
+  if (newTotalSeats < confirmedTickets) {
+    throw new AppError(
+      'Total seats cannot be less than confirmed booked tickets',
+      409,
+      'INSUFFICIENT_CAPACITY',
+    );
+  }
+
+  return tx.event.update({
+    where: { id: activeEvent.id },
+    data: {
+      totalSeats: newTotalSeats,
+      availableSeats: newTotalSeats - confirmedTickets,
+    },
+  });
+}
