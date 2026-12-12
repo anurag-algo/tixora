@@ -77,6 +77,15 @@ export async function findUserByEmail(email: string): Promise<{ id: string } | n
   );
 }
 
+export async function findUserById(id: string): Promise<PublicUser | null> {
+  return withPrismaErrorMapping(() =>
+    prisma.user.findUnique({
+      where: { id },
+      select: PUBLIC_USER_SELECT,
+    }),
+  );
+}
+
 export async function findUserWithPasswordByEmail(email: string): Promise<UserWithPassword | null> {
   return withPrismaErrorMapping(() =>
     prisma.user.findUnique({
