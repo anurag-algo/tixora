@@ -5,9 +5,13 @@ import {
   toBookingEventSummaryDto,
   type BookingEventSummaryDto,
 } from '../bookings/bookings.service.js';
-import { summarizeBookingsByEventId, summarizeBookingStatusGroups } from './admin.domain.js';
+import {
+  summarizeBookingsByEventId,
+  summarizeBookingStatusGroups,
+  type BookingAggregateSummary,
+} from './admin.domain.js';
 import * as adminRepository from './admin.repository.js';
-import type { AdminBookingWithRelationsRecord } from './admin.repository.js';
+import type { AdminBookingWithRelationsRecord, AdminEventListRecord } from './admin.repository.js';
 import type {
   AdminBookingsQueryInput,
   AdminEventBookingsQueryInput,
@@ -43,7 +47,7 @@ export interface AdminEventBookingSummaryDto {
   confirmedBookingValuePaise: string;
 }
 
-export interface AdminEventListItemDto {
+export interface AdminEventSummaryDto {
   id: string;
   code: string;
   name: string;
@@ -58,6 +62,9 @@ export interface AdminEventListItemDto {
   deletedAt: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface AdminEventListItemDto extends AdminEventSummaryDto {
   bookingSummary: AdminEventBookingSummaryDto;
 }
 
@@ -71,27 +78,6 @@ export interface AdminBookingCustomerSummaryDto {
   name: string;
   email: string;
   role: Role;
-}
-
-export interface AdminBookingListItemDto {
-  id: string;
-  bookingReference: string;
-  eventId: string;
-  userId: string;
-  ticketCount: number;
-  unitPrice: string;
-  totalPrice: string;
-  status: BookingStatus;
-  cancelledAt: string | null;
-  createdAt: string;
-  updatedAt: string;
-  event: BookingEventSummaryDto;
-  customer: AdminBookingCustomerSummaryDto;
-}
-
-export interface PaginatedAdminBookingsResponse {
-  bookings: AdminBookingListItemDto[];
-  pagination: PaginationMetadata;
 }
 
 export interface AdminEventReportBookingItemDto {
@@ -109,8 +95,17 @@ export interface AdminEventReportBookingItemDto {
   customer: AdminBookingCustomerSummaryDto;
 }
 
+export interface AdminBookingListItemDto extends AdminEventReportBookingItemDto {
+  event: BookingEventSummaryDto;
+}
+
+export interface PaginatedAdminBookingsResponse {
+  bookings: AdminBookingListItemDto[];
+  pagination: PaginationMetadata;
+}
+
 export interface AdminEventBookingReportResponse {
-  event: Omit<AdminEventListItemDto, 'bookingSummary'>;
+  event: AdminEventSummaryDto;
   summary: AdminEventBookingSummaryDto & { filteredTicketTotal: number };
   bookings: AdminEventReportBookingItemDto[];
   pagination: PaginationMetadata;
@@ -125,9 +120,41 @@ const EMPTY_EVENT_BOOKING_SUMMARY: AdminEventBookingSummaryDto = {
   confirmedBookingValuePaise: '0',
 };
 
-function toAdminBookingListItemDto(
-  booking: AdminBookingWithRelationsRecord,
-): AdminBookingListItemDto {
+function toAdminEventSummaryDto(event: AdminEventListRecord): AdminEventSummaryDto {
+  return {
+    id: event.id,
+    code: event.code,
+    name: event.name,
+    venue: event.venue,
+    category: event.category,
+    eventDateTime: event.eventDateTime.toISOString(),
+    ticketPrice: event.ticketPricePaise.toString(),
+    totalSeats: event.totalSeats,
+    availableSeats: event.availableSeats,
+    status: event.status,
+    isArchived: event.deletedAt !== null,
+    deletedAt: event.deletedAt ? event.deletedAt.toISOString() : null,
+    createdAt: event.createdAt.toISOString(),
+    updatedAt: event.updatedAt.toISOString(),
+  };
+}
+
+function toAdminEventBookingSummaryDto(
+  summary: BookingAggregateSummary,
+): AdminEventBookingSummaryDto {
+  return {
+    totalBookings: summary.totalBookings,
+    confirmedBookings: summary.confirmedBookings,
+    cancelledBookings: summary.cancelledBookings,
+    confirmedTickets: summary.confirmedTickets,
+    cancelledTickets: summary.cancelledTickets,
+    confirmedBookingValuePaise: summary.confirmedBookingValuePaise.toString(),
+  };
+}
+
+function toAdminBookingReportItemDto(
+  booking: Omit<AdminBookingWithRelationsRecord, 'event'>,
+): AdminEventReportBookingItemDto {
   return {
     id: booking.id,
     bookingReference: booking.bookingReference,
@@ -140,13 +167,21 @@ function toAdminBookingListItemDto(
     cancelledAt: booking.cancelledAt ? booking.cancelledAt.toISOString() : null,
     createdAt: booking.createdAt.toISOString(),
     updatedAt: booking.updatedAt.toISOString(),
-    event: toBookingEventSummaryDto(booking.event),
     customer: {
       id: booking.user.id,
       name: booking.user.name,
       email: booking.user.email,
       role: booking.user.role,
     },
+  };
+}
+
+function toAdminBookingListItemDto(
+  booking: AdminBookingWithRelationsRecord,
+): AdminBookingListItemDto {
+  return {
+    ...toAdminBookingReportItemDto(booking),
+    event: toBookingEventSummaryDto(booking.event),
   };
 }
 
@@ -201,29 +236,9 @@ export async function listAdminEvents(
   const mappedEvents: AdminEventListItemDto[] = events.map((event) => {
     const summary = summaryByEventId.get(event.id);
     return {
-      id: event.id,
-      code: event.code,
-      name: event.name,
-      venue: event.venue,
-      category: event.category,
-      eventDateTime: event.eventDateTime.toISOString(),
-      ticketPrice: event.ticketPricePaise.toString(),
-      totalSeats: event.totalSeats,
-      availableSeats: event.availableSeats,
-      status: event.status,
-      isArchived: event.deletedAt !== null,
-      deletedAt: event.deletedAt ? event.deletedAt.toISOString() : null,
-      createdAt: event.createdAt.toISOString(),
-      updatedAt: event.updatedAt.toISOString(),
+      ...toAdminEventSummaryDto(event),
       bookingSummary: summary
-        ? {
-            totalBookings: summary.totalBookings,
-            confirmedBookings: summary.confirmedBookings,
-            cancelledBookings: summary.cancelledBookings,
-            confirmedTickets: summary.confirmedTickets,
-            cancelledTickets: summary.cancelledTickets,
-            confirmedBookingValuePaise: summary.confirmedBookingValuePaise.toString(),
-          }
+        ? toAdminEventBookingSummaryDto(summary)
         : EMPTY_EVENT_BOOKING_SUMMARY,
     };
   });
@@ -263,50 +278,12 @@ export async function getAdminEventBookingReport(
         : summary.confirmedTickets + summary.cancelledTickets;
 
   return {
-    event: {
-      id: report.event.id,
-      code: report.event.code,
-      name: report.event.name,
-      venue: report.event.venue,
-      category: report.event.category,
-      eventDateTime: report.event.eventDateTime.toISOString(),
-      ticketPrice: report.event.ticketPricePaise.toString(),
-      totalSeats: report.event.totalSeats,
-      availableSeats: report.event.availableSeats,
-      status: report.event.status,
-      isArchived: report.event.deletedAt !== null,
-      deletedAt: report.event.deletedAt ? report.event.deletedAt.toISOString() : null,
-      createdAt: report.event.createdAt.toISOString(),
-      updatedAt: report.event.updatedAt.toISOString(),
-    },
+    event: toAdminEventSummaryDto(report.event),
     summary: {
-      totalBookings: summary.totalBookings,
-      confirmedBookings: summary.confirmedBookings,
-      cancelledBookings: summary.cancelledBookings,
-      confirmedTickets: summary.confirmedTickets,
-      cancelledTickets: summary.cancelledTickets,
-      confirmedBookingValuePaise: summary.confirmedBookingValuePaise.toString(),
+      ...toAdminEventBookingSummaryDto(summary),
       filteredTicketTotal,
     },
-    bookings: report.bookings.map((booking) => ({
-      id: booking.id,
-      bookingReference: booking.bookingReference,
-      eventId: booking.eventId,
-      userId: booking.userId,
-      ticketCount: booking.ticketCount,
-      unitPrice: booking.unitPricePaise.toString(),
-      totalPrice: booking.totalPricePaise.toString(),
-      status: booking.status,
-      cancelledAt: booking.cancelledAt ? booking.cancelledAt.toISOString() : null,
-      createdAt: booking.createdAt.toISOString(),
-      updatedAt: booking.updatedAt.toISOString(),
-      customer: {
-        id: booking.user.id,
-        name: booking.user.name,
-        email: booking.user.email,
-        role: booking.user.role,
-      },
-    })),
+    bookings: report.bookings.map(toAdminBookingReportItemDto),
     pagination: buildPaginationMetadata(query.page, query.limit, report.totalItems),
   };
 }
