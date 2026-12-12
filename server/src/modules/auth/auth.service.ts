@@ -13,6 +13,8 @@ import {
   createUser,
   findUserByEmail,
   findUserWithPasswordByEmail,
+  revokeAllUserAuthSessions,
+  revokeAuthSessionByTokenHash,
   rotateAuthSession,
   type PublicUser,
   type UserWithPassword,
@@ -121,4 +123,17 @@ export async function refreshSession(rawRefreshToken: unknown): Promise<AuthSess
   }
 
   return buildAuthSessionResponse(rotationResult.user, nextRefreshToken);
+}
+
+export async function logoutCurrentSession(rawRefreshToken: unknown): Promise<void> {
+  if (typeof rawRefreshToken !== 'string' || rawRefreshToken.trim().length === 0) {
+    return;
+  }
+
+  await revokeAuthSessionByTokenHash(hashRefreshToken(rawRefreshToken));
+}
+
+export async function logoutAllUserSessions(userId: string): Promise<{ revokedCount: number }> {
+  const revokedCount = await revokeAllUserAuthSessions(userId);
+  return { revokedCount };
 }

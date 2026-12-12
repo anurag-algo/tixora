@@ -205,3 +205,33 @@ export async function rotateAuthSession(
     }),
   );
 }
+
+export async function revokeAuthSessionByTokenHash(tokenHash: string): Promise<number> {
+  return withPrismaErrorMapping(async () => {
+    const result = await prisma.authSession.updateMany({
+      where: {
+        tokenHash,
+        revokedAt: null,
+      },
+      data: {
+        revokedAt: new Date(),
+      },
+    });
+    return result.count;
+  });
+}
+
+export async function revokeAllUserAuthSessions(userId: string): Promise<number> {
+  return withPrismaErrorMapping(async () => {
+    const result = await prisma.authSession.updateMany({
+      where: {
+        userId,
+        revokedAt: null,
+      },
+      data: {
+        revokedAt: new Date(),
+      },
+    });
+    return result.count;
+  });
+}
