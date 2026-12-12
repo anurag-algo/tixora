@@ -1,11 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { findUserById } from '../modules/auth/auth.repository.js';
-import { AppError } from '../utils/AppError.js';
+import { createUnauthorizedError } from '../utils/authorization.js';
 import { verifyAccessToken } from '../utils/jwt.js';
-
-function createUnauthorizedError(): AppError {
-  return new AppError('Authentication required', 401, 'UNAUTHORIZED');
-}
 
 function extractBearerToken(authorizationHeader: string | undefined): string {
   if (!authorizationHeader) {

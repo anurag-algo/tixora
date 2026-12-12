@@ -1,5 +1,6 @@
 import { Role } from '@prisma/client';
 import { describe, expect, it } from 'vitest';
+import { authorizeRoles } from '../../src/middleware/authorize.js';
 import { AppError } from '../../src/utils/AppError.js';
 import { assertResourceAccess } from '../../src/utils/authorization.js';
 
@@ -42,5 +43,9 @@ describe('assertResourceAccess ownership enforcement', () => {
         allowAdmin: false,
       }),
     ).toThrow(AppError);
+  });
+
+  it('throws at setup if authorizeRoles is invoked with zero roles', () => {
+    expect(() => authorizeRoles()).toThrow('authorizeRoles requires at least one role');
   });
 });

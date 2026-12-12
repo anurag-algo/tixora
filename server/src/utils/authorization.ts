@@ -1,6 +1,14 @@
 import { Role } from '@prisma/client';
 import { AppError } from './AppError.js';
 
+export function createUnauthorizedError(message = 'Authentication required'): AppError {
+  return new AppError(message, 401, 'UNAUTHORIZED');
+}
+
+export function createForbiddenError(message = 'Forbidden: insufficient permissions'): AppError {
+  return new AppError(message, 403, 'FORBIDDEN');
+}
+
 export interface ResourceAccessActor {
   id: string;
   role: Role;
@@ -28,5 +36,5 @@ export function assertResourceAccess({
     return;
   }
 
-  throw new AppError('Forbidden: you do not have access to this resource', 403, 'FORBIDDEN');
+  throw createForbiddenError('Forbidden: you do not have access to this resource');
 }
