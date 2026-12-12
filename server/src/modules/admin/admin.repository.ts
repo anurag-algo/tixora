@@ -1,8 +1,9 @@
 import type { EventStatus, Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma.js';
 import { withPrismaErrorMapping } from '../../utils/prismaErrors.js';
+import { BOOKING_EVENT_SUMMARY_SELECT } from '../bookings/bookings.repository.js';
 import { buildEventOrderBy } from '../events/events.domain.js';
-import type { AdminEventsQueryInput } from './admin.schema.js';
+import type { AdminBookingsQueryInput, AdminEventsQueryInput } from './admin.schema.js';
 
 export const ADMIN_EVENT_LIST_SELECT = {
   id: true,
@@ -19,6 +20,26 @@ export const ADMIN_EVENT_LIST_SELECT = {
   createdAt: true,
   updatedAt: true,
 } as const;
+
+export const ADMIN_BOOKING_CUSTOMER_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+  role: true,
+} as const;
+
+export const ADMIN_BOOKING_INCLUDE = {
+  event: {
+    select: BOOKING_EVENT_SUMMARY_SELECT,
+  },
+  user: {
+    select: ADMIN_BOOKING_CUSTOMER_SELECT,
+  },
+} as const;
+
+export type AdminBookingWithRelationsRecord = Prisma.BookingGetPayload<{
+  include: typeof ADMIN_BOOKING_INCLUDE;
+}>;
 
 export type AdminEventListRecord = Prisma.EventGetPayload<{
   select: typeof ADMIN_EVENT_LIST_SELECT;
@@ -105,6 +126,39 @@ export async function findAdminEventsWithBookingSummaries(query: AdminEventsQuer
       events,
       totalItems,
       bookingGroups,
+    };
+  });
+}
+
+export async function findAdminBookings(query: AdminBookingsQueryInput) {
+  return withPrismaErrorMapping(async () => {
+    const createdAtFilter: Prisma.DateTimeFilter = {
+      ...(query.dateFrom !== undefined ? { gte: query.dateFrom } : {}),
+      ...(query.dateTo !== undefined ? { lte: query.dateTo } : {}),
+    };
+
+    const where: Prisma.BookingWhereInput = {
+      ...(query.status !== undefined ? { status: query.status } : {}),
+      ...(query.eventId !== undefined ? { eventId: query.eventId } : {}),
+      ...(query.dateFrom !== undefined || query.dateTo !== undefined
+        ? { createdAt: createdAtFilter }
+        : {}),
+    };
+
+    const [bookings, totalItems] = await Promise.all([
+      prisma.booking.findMany({
+        where,
+        include: ADMIN_BOOKING_INCLUDE,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: (query.page - 1) * query.limit,
+        take: query.limit,
+      }),
+      prisma.booking.count({ where }),
+    ]);
+
+    return {
+      bookings,
+      totalItems,
     };
   });
 }

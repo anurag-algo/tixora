@@ -1,8 +1,10 @@
-import { EventStatus } from '@prisma/client';
+import { type BookingStatus, EventStatus, type Role } from '@prisma/client';
 import { buildPaginationMetadata, type PaginationMetadata } from '../../utils/pagination.js';
+import type { BookingEventSummaryDto } from '../bookings/bookings.service.js';
 import { summarizeBookingsByEventId, summarizeBookingStatusGroups } from './admin.domain.js';
 import * as adminRepository from './admin.repository.js';
-import type { AdminEventsQueryInput } from './admin.schema.js';
+import type { AdminBookingWithRelationsRecord } from './admin.repository.js';
+import type { AdminBookingsQueryInput, AdminEventsQueryInput } from './admin.schema.js';
 
 export interface AdminDashboardDto {
   events: {
@@ -56,6 +58,34 @@ export interface PaginatedAdminEventsResponse {
   pagination: PaginationMetadata;
 }
 
+export interface AdminBookingCustomerSummaryDto {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+}
+
+export interface AdminBookingListItemDto {
+  id: string;
+  bookingReference: string;
+  eventId: string;
+  userId: string;
+  ticketCount: number;
+  unitPrice: string;
+  totalPrice: string;
+  status: BookingStatus;
+  cancelledAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  event: BookingEventSummaryDto;
+  customer: AdminBookingCustomerSummaryDto;
+}
+
+export interface PaginatedAdminBookingsResponse {
+  bookings: AdminBookingListItemDto[];
+  pagination: PaginationMetadata;
+}
+
 const EMPTY_EVENT_BOOKING_SUMMARY: AdminEventBookingSummaryDto = {
   totalBookings: 0,
   confirmedBookings: 0,
@@ -64,6 +94,39 @@ const EMPTY_EVENT_BOOKING_SUMMARY: AdminEventBookingSummaryDto = {
   cancelledTickets: 0,
   confirmedBookingValuePaise: '0',
 };
+
+function toAdminBookingListItemDto(
+  booking: AdminBookingWithRelationsRecord,
+): AdminBookingListItemDto {
+  return {
+    id: booking.id,
+    bookingReference: booking.bookingReference,
+    eventId: booking.eventId,
+    userId: booking.userId,
+    ticketCount: booking.ticketCount,
+    unitPrice: booking.unitPricePaise.toString(),
+    totalPrice: booking.totalPricePaise.toString(),
+    status: booking.status,
+    cancelledAt: booking.cancelledAt ? booking.cancelledAt.toISOString() : null,
+    createdAt: booking.createdAt.toISOString(),
+    updatedAt: booking.updatedAt.toISOString(),
+    event: {
+      id: booking.event.id,
+      code: booking.event.code,
+      name: booking.event.name,
+      venue: booking.event.venue,
+      category: booking.event.category,
+      eventDateTime: booking.event.eventDateTime.toISOString(),
+      status: booking.event.status,
+    },
+    customer: {
+      id: booking.user.id,
+      name: booking.user.name,
+      email: booking.user.email,
+      role: booking.user.role,
+    },
+  };
+}
 
 export async function getAdminDashboard(): Promise<AdminDashboardDto> {
   const { eventsByStatus, archivedEventsCount, bookingsByStatus } =
@@ -145,6 +208,17 @@ export async function listAdminEvents(
 
   return {
     events: mappedEvents,
+    pagination: buildPaginationMetadata(query.page, query.limit, totalItems),
+  };
+}
+
+export async function listAdminBookings(
+  query: AdminBookingsQueryInput,
+): Promise<PaginatedAdminBookingsResponse> {
+  const { bookings, totalItems } = await adminRepository.findAdminBookings(query);
+
+  return {
+    bookings: bookings.map(toAdminBookingListItemDto),
     pagination: buildPaginationMetadata(query.page, query.limit, totalItems),
   };
 }

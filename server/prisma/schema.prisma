@@ -105,6 +105,8 @@ model Booking {
 
   @@index([eventId, status])
   @@index([userId])
+  @@index([createdAt])
+  @@index([status, createdAt])
   @@map("bookings")
 }
 
