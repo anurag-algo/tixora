@@ -10,6 +10,10 @@ const envSchema = z
     CLIENT_ORIGIN: z.string().url().default('http://localhost:5173'),
     DATABASE_URL: z.string().min(1).optional(),
     TEST_DATABASE_URL: z.string().min(1).optional(),
+    JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters long'),
+    JWT_ISSUER: z.string().min(1).default('tixora-api'),
+    JWT_AUDIENCE: z.string().min(1).default('tixora-client'),
+    LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(10),
   })
   .refine((data) => data.NODE_ENV === 'test' || Boolean(data.DATABASE_URL), {
     message: 'DATABASE_URL is required outside the test environment',
