@@ -1,14 +1,11 @@
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { Footer } from './Footer';
 import { Navbar } from './Navbar';
 
 describe('Navbar and Footer shared layout components', () => {
-  it('renders brand identity, navigation links, auth actions, and toggles mobile drawer', async () => {
-    const user = userEvent.setup();
-
+  it('renders brand identity, navigation links, auth actions, and toggles mobile drawer', () => {
     render(
       <MemoryRouter>
         <Navbar />
@@ -27,7 +24,7 @@ describe('Navbar and Footer shared layout components', () => {
     const drawer = document.getElementById('mobile-nav-drawer');
     expect(drawer).toHaveAttribute('hidden');
 
-    await user.click(toggleButton);
+    fireEvent.click(toggleButton);
 
     expect(toggleButton).toHaveAttribute('aria-expanded', 'true');
     expect(drawer).not.toHaveAttribute('hidden');

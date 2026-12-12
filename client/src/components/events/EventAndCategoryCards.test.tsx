@@ -1,5 +1,4 @@
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import type { PublicDiscoveryEvent } from '../../types/event';
@@ -50,8 +49,7 @@ describe('EventCard and CategoryCard shared components', () => {
     expect(screen.queryByRole('link', { name: /get tickets/i })).not.toBeInTheDocument();
   });
 
-  it('triggers CategoryCard click handler and reflects active selection state', async () => {
-    const user = userEvent.setup();
+  it('triggers CategoryCard click handler and reflects active selection state', () => {
     const onSelect = vi.fn();
 
     render(
@@ -68,7 +66,7 @@ describe('EventCard and CategoryCard shared components', () => {
     const button = screen.getByRole('button', { name: /festivals/i });
     expect(button).toHaveAttribute('aria-pressed', 'true');
 
-    await user.click(button);
+    fireEvent.click(button);
     expect(onSelect).toHaveBeenCalledWith('Festivals');
   });
 });

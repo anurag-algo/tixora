@@ -1,5 +1,4 @@
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { EmptyState, ErrorState, EventGridSkeleton } from './StateFeedback';
 
@@ -12,8 +11,7 @@ describe('StateFeedback shared components', () => {
     expect(screen.getAllByTestId('event-card-skeleton')).toHaveLength(3);
   });
 
-  it('renders API error state with retry action', async () => {
-    const user = userEvent.setup();
+  it('renders API error state with retry action', () => {
     const onRetry = vi.fn();
 
     render(
@@ -28,12 +26,11 @@ describe('StateFeedback shared components', () => {
     expect(screen.getByText('Unable to load live events')).toBeInTheDocument();
     expect(screen.getByText('Server connection timed out.')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /try again/i }));
+    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
-  it('renders empty state with optional reset action', async () => {
-    const user = userEvent.setup();
+  it('renders empty state with optional reset action', () => {
     const onAction = vi.fn();
 
     render(
@@ -46,7 +43,7 @@ describe('StateFeedback shared components', () => {
     );
 
     expect(screen.getByText('No matching events found')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Reset filters' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
     expect(onAction).toHaveBeenCalledTimes(1);
   });
 });
