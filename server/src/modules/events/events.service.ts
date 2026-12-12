@@ -4,6 +4,7 @@ import { AppError } from '../../utils/AppError.js';
 import {
   archiveEventRecord,
   createEventRecord,
+  findPublishedEventById,
   findPublishedUpcomingEvents,
   transitionEventStatus,
   updateEventWithCapacityLock,
@@ -197,6 +198,15 @@ export async function searchPublishedEvents(
   query: SearchEventsQueryInput,
 ): Promise<PaginatedEventsResponse> {
   return queryPublishedEvents(query, buildSearchEventFilters(query));
+}
+
+export async function getPublishedEventById(eventId: string): Promise<PublicDiscoveryEventDto> {
+  const event = await findPublishedEventById(eventId);
+  if (!event) {
+    throw createEventNotFoundError();
+  }
+
+  return toPublicDiscoveryEventDto(event);
 }
 
 export async function createEvent(

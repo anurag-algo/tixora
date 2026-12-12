@@ -12,6 +12,7 @@ import type {
 import {
   archiveEvent,
   createEvent,
+  getPublishedEventById,
   listPublishedEvents,
   searchPublishedEvents,
   updateEvent,
@@ -30,6 +31,15 @@ export async function searchEventsController(_req: Request, res: Response): Prom
   const result = await searchPublishedEvents(query);
 
   sendSuccess(res, 200, 'Events retrieved successfully', result);
+}
+
+export async function getEventDetailsController(
+  req: Request<{ id: string }>,
+  res: Response,
+): Promise<void> {
+  const event = await getPublishedEventById(req.params.id);
+
+  sendSuccess(res, 200, 'Event details retrieved successfully', { event });
 }
 
 export async function createEventController(

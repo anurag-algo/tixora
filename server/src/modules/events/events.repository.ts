@@ -302,3 +302,18 @@ export async function findPublishedUpcomingEvents({
     return { events, totalItems };
   });
 }
+
+export async function findPublishedEventById(
+  eventId: string,
+): Promise<PublicDiscoveryEventRecord | null> {
+  return withPrismaErrorMapping(() =>
+    prisma.event.findFirst({
+      where: {
+        id: eventId,
+        status: EventStatus.PUBLISHED,
+        deletedAt: null,
+      },
+      select: PUBLIC_DISCOVERY_EVENT_SELECT,
+    }),
+  );
+}

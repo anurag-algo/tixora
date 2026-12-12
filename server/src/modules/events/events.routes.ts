@@ -6,6 +6,7 @@ import { validateBody, validateParams, validateQuery } from '../../middleware/va
 import {
   archiveEventController,
   createEventController,
+  getEventDetailsController,
   listEventsController,
   searchEventsController,
   updateEventController,
@@ -24,9 +25,10 @@ export const eventsRouter = Router();
 
 const requireAdmin = [authenticate, authorizeRoles(Role.ADMIN)];
 
-// Public discovery routes
+// Public discovery routes (/search must stay before /:id)
 eventsRouter.get('/', validateQuery(listEventsQuerySchema), listEventsController);
 eventsRouter.get('/search', validateQuery(searchEventsQuerySchema), searchEventsController);
+eventsRouter.get('/:id', validateParams(eventIdParamsSchema), getEventDetailsController);
 
 // Admin event management routes
 eventsRouter.post('/', ...requireAdmin, validateBody(createEventSchema), createEventController);
