@@ -1,4 +1,4 @@
-import { BookingStatus, EventStatus, type Event, type Prisma } from '@prisma/client';
+import { EventStatus, type Event, type Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma.js';
 import {
   withPrismaErrorMapping,
@@ -7,6 +7,7 @@ import {
 import { withDeadlockRetry } from '../../utils/transactionRetry.js';
 import {
   addEventSeatsCapacity,
+  getConfirmedBookingTicketsCount,
   lockEventForBooking,
   setLockedEventTotalCapacity,
   type LockedBookableEventRow,
@@ -101,63 +102,24 @@ export interface FindPublishedEventsResult {
   totalItems: number;
 }
 
-async function lockActiveEventForUpdate(
-  tx: Prisma.TransactionClient,
-  eventId: string,
-): Promise<LockedEventRow | null> {
-  const rows = await tx.$queryRaw<LockedEventRow[]>`
-    SELECT
-      id,
-      status,
-      event_date_time AS "eventDateTime",
-      total_seats AS "totalSeats",
-      available_seats AS "availableSeats",
-      deleted_at AS "deletedAt"
-    FROM events
-    WHERE id = ${eventId}
-    FOR UPDATE
-  `;
-
-  const row = rows[0];
-  if (!row || row.deletedAt !== null) {
-    return null;
-  }
-  return row;
-}
-
 async function withLockedActiveEvent<T>(
   eventId: string,
-  operation: (tx: Prisma.TransactionClient, existing: LockedEventRow) => Promise<T>,
+  operation: (tx: Prisma.TransactionClient, existing: LockedBookableEventRow) => Promise<T>,
   errorOptions?: PrismaErrorMappingOptions,
 ): Promise<T | { status: 'not_found' }> {
   return withPrismaErrorMapping(
     () =>
-      prisma.$transaction(async (tx) => {
-        const existing = await lockActiveEventForUpdate(tx, eventId);
-        if (!existing) {
-          return { status: 'not_found' } as const;
-        }
-        return operation(tx, existing);
-      }),
+      withDeadlockRetry(() =>
+        prisma.$transaction(async (tx) => {
+          const existing = await lockEventForBooking(tx, eventId);
+          if (!existing || existing.deletedAt !== null) {
+            return { status: 'not_found' } as const;
+          }
+          return operation(tx, existing);
+        }),
+      ),
     errorOptions,
   );
-}
-
-async function sumConfirmedBookingTickets(
-  tx: Prisma.TransactionClient,
-  eventId: string,
-): Promise<number> {
-  const aggregate = await tx.booking.aggregate({
-    where: {
-      eventId,
-      status: BookingStatus.CONFIRMED,
-    },
-    _sum: {
-      ticketCount: true,
-    },
-  });
-
-  return aggregate._sum.ticketCount ?? 0;
 }
 
 export async function createEventRecord(data: CreateEventRecordInput): Promise<Event> {
@@ -191,7 +153,7 @@ export async function updateEventWithCapacityLock(
 ): Promise<UpdateEventResult> {
   return withLockedActiveEvent(
     eventId,
-    async (tx) => {
+    async (tx, existing) => {
       const updateData: Prisma.EventUpdateInput = {
         ...(data.code !== undefined ? { code: data.code } : {}),
         ...(data.name !== undefined ? { name: data.name } : {}),
@@ -202,20 +164,23 @@ export async function updateEventWithCapacityLock(
         ...(data.ticketPricePaise !== undefined ? { ticketPricePaise: data.ticketPricePaise } : {}),
       };
 
-      if (data.totalSeats !== undefined) {
-        const confirmedTickets = await sumConfirmedBookingTickets(tx, eventId);
-        if (data.totalSeats < confirmedTickets) {
-          return { status: 'insufficient_capacity' };
-        }
+      let updatedEvent =
+        Object.keys(updateData).length > 0
+          ? await tx.event.update({
+              where: { id: eventId },
+              data: updateData,
+            })
+          : null;
 
-        updateData.totalSeats = data.totalSeats;
-        updateData.availableSeats = data.totalSeats - confirmedTickets;
+      if (data.totalSeats !== undefined) {
+        updatedEvent = await setLockedEventTotalCapacity(tx, existing, data.totalSeats, {
+          checkModifiableStatus: false,
+        });
       }
 
-      const updatedEvent = await tx.event.update({
-        where: { id: eventId },
-        data: updateData,
-      });
+      if (!updatedEvent) {
+        updatedEvent = await tx.event.findUniqueOrThrow({ where: { id: eventId } });
+      }
 
       return { status: 'updated', event: updatedEvent };
     },
@@ -235,14 +200,14 @@ export async function transitionEventStatus(
       return { status: 'invalid_transition', from: existing.status, to: nextStatus };
     }
 
-    const confirmedTickets = await sumConfirmedBookingTickets(tx, eventId);
+    const confirmedTickets = await getConfirmedBookingTicketsCount(tx, eventId);
     if (
       !isEventInventoryConsistent(existing.totalSeats, existing.availableSeats, confirmedTickets)
     ) {
       return { status: 'inventory_violation' };
     }
 
-    if (nextStatus === EventStatus.PUBLISHED && existing.eventDateTime.getTime() <= Date.now()) {
+    if (nextStatus === EventStatus.PUBLISHED && existing.hasStarted) {
       return { status: 'past_date' };
     }
 
@@ -257,7 +222,7 @@ export async function transitionEventStatus(
 
 export async function archiveEventRecord(eventId: string): Promise<ArchiveEventResult> {
   return withLockedActiveEvent(eventId, async (tx) => {
-    const confirmedTickets = await sumConfirmedBookingTickets(tx, eventId);
+    const confirmedTickets = await getConfirmedBookingTicketsCount(tx, eventId);
     if (confirmedTickets > 0) {
       return { status: 'has_confirmed_bookings' };
     }

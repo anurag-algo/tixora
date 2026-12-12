@@ -59,20 +59,28 @@ export async function lockEventForBooking(
   return rows[0] ?? null;
 }
 
-async function assertLockedEventInventoryConsistent(
+export async function getConfirmedBookingTicketsCount(
   tx: Prisma.TransactionClient,
-  lockedEvent: LockedBookableEventRow,
+  eventId: string,
 ): Promise<number> {
   const confirmedAggregate = await tx.booking.aggregate({
     where: {
-      eventId: lockedEvent.id,
+      eventId,
       status: BookingStatus.CONFIRMED,
     },
     _sum: {
       ticketCount: true,
     },
   });
-  const confirmedTickets = confirmedAggregate._sum.ticketCount ?? 0;
+
+  return confirmedAggregate._sum.ticketCount ?? 0;
+}
+
+async function assertLockedEventInventoryConsistent(
+  tx: Prisma.TransactionClient,
+  lockedEvent: LockedBookableEventRow,
+): Promise<number> {
+  const confirmedTickets = await getConfirmedBookingTicketsCount(tx, lockedEvent.id);
 
   if (
     !isEventInventoryConsistent(
@@ -226,9 +234,12 @@ export async function setLockedEventTotalCapacity(
   tx: Prisma.TransactionClient,
   lockedRow: LockedBookableEventRow | null,
   newTotalSeats: number,
+  options: { checkModifiableStatus?: boolean } = {},
 ): Promise<Event> {
   const activeEvent = assertActiveEventRow(lockedRow);
-  assertEventCapacityModifiable(activeEvent);
+  if (options.checkModifiableStatus ?? true) {
+    assertEventCapacityModifiable(activeEvent);
+  }
   const confirmedTickets = await assertLockedEventInventoryConsistent(tx, activeEvent);
 
   if (newTotalSeats < confirmedTickets) {
