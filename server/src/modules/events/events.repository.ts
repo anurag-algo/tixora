@@ -33,11 +33,54 @@ export type UpdateEventResult =
   | { status: 'insufficient_capacity' }
   | { status: 'updated'; event: Event };
 
-interface LockedEventRow {
+export interface LockedEventRow {
   id: string;
+  status: EventStatus;
+  eventDateTime: Date;
   totalSeats: number;
   availableSeats: number;
   deletedAt: Date | null;
+}
+
+export async function lockActiveEventForUpdate(
+  tx: Prisma.TransactionClient,
+  eventId: string,
+): Promise<LockedEventRow | null> {
+  const rows = await tx.$queryRaw<LockedEventRow[]>`
+    SELECT
+      id,
+      status,
+      event_date_time AS "eventDateTime",
+      total_seats AS "totalSeats",
+      available_seats AS "availableSeats",
+      deleted_at AS "deletedAt"
+    FROM events
+    WHERE id = ${eventId}
+    FOR UPDATE
+  `;
+
+  const row = rows[0];
+  if (!row || row.deletedAt !== null) {
+    return null;
+  }
+  return row;
+}
+
+export async function sumConfirmedBookingTickets(
+  tx: Prisma.TransactionClient,
+  eventId: string,
+): Promise<number> {
+  const aggregate = await tx.booking.aggregate({
+    where: {
+      eventId,
+      status: BookingStatus.CONFIRMED,
+    },
+    _sum: {
+      ticketCount: true,
+    },
+  });
+
+  return aggregate._sum.ticketCount ?? 0;
 }
 
 export async function createEventRecord(data: CreateEventRecordInput): Promise<Event> {
@@ -72,19 +115,8 @@ export async function updateEventWithCapacityLock(
   return withPrismaErrorMapping(
     () =>
       prisma.$transaction(async (tx) => {
-        const rows = await tx.$queryRaw<LockedEventRow[]>`
-          SELECT
-            id,
-            total_seats AS "totalSeats",
-            available_seats AS "availableSeats",
-            deleted_at AS "deletedAt"
-          FROM events
-          WHERE id = ${eventId}
-          FOR UPDATE
-        `;
-
-        const existing = rows[0];
-        if (!existing || existing.deletedAt !== null) {
+        const existing = await lockActiveEventForUpdate(tx, eventId);
+        if (!existing) {
           return { status: 'not_found' };
         }
 
@@ -101,17 +133,7 @@ export async function updateEventWithCapacityLock(
         };
 
         if (data.totalSeats !== undefined) {
-          const aggregate = await tx.booking.aggregate({
-            where: {
-              eventId,
-              status: BookingStatus.CONFIRMED,
-            },
-            _sum: {
-              ticketCount: true,
-            },
-          });
-
-          const confirmedTickets = aggregate._sum.ticketCount ?? 0;
+          const confirmedTickets = await sumConfirmedBookingTickets(tx, eventId);
           if (data.totalSeats < confirmedTickets) {
             return { status: 'insufficient_capacity' };
           }

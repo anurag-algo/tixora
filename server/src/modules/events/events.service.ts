@@ -22,6 +22,10 @@ export interface PublicEventDto {
   updatedAt: string;
 }
 
+function createEventNotFoundError(): AppError {
+  return new AppError('Event not found', 404, 'EVENT_NOT_FOUND');
+}
+
 function generateEventCode(): string {
   const year = new Date().getUTCFullYear();
   const suffix = randomBytes(4).toString('hex').toUpperCase();
@@ -83,7 +87,7 @@ export async function updateEvent(
   });
 
   if (result.status === 'not_found') {
-    throw new AppError('Event not found', 404, 'EVENT_NOT_FOUND');
+    throw createEventNotFoundError();
   }
 
   if (result.status === 'insufficient_capacity') {
