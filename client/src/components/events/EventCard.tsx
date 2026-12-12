@@ -1,10 +1,9 @@
 import { Link } from 'react-router-dom';
+import { LOW_SEATS_THRESHOLD } from '../../features/events/eventAvailability';
 import type { PublicDiscoveryEvent } from '../../types/event';
 import { formatStartingPrice } from '../../utils/currency';
 import { formatEventCardDateTime } from '../../utils/date';
 import { getEventCoverMedia } from '../../utils/eventMedia';
-
-const LOW_SEATS_THRESHOLD = 20;
 
 export interface EventCardProps {
   event: PublicDiscoveryEvent;
