@@ -52,7 +52,24 @@ describe('AppRoutes and MainLayout routing', () => {
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
   });
 
-  it('renders EventDetailsPage, booking placeholder, auth placeholders, and 404 routes cleanly', async () => {
+  it('renders EventDetailsPage, EventsPage, booking placeholder, auth placeholders, and 404 routes cleanly', async () => {
+    vi.spyOn(eventsApi, 'fetchPublishedEvents').mockResolvedValueOnce({
+      events: [],
+      pagination: {
+        page: 1,
+        limit: 9,
+        totalItems: 0,
+        totalPages: 0,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      },
+    });
+
+    renderWithRoute('/events');
+    expect(
+      await screen.findByRole('heading', { name: /explore live events/i }),
+    ).toBeInTheDocument();
+
     vi.spyOn(eventsApi, 'fetchPublishedEventById').mockResolvedValueOnce({
       id: '11111111-1111-1111-1111-111111111111',
       code: 'EVT-2026-INDIE',
