@@ -20,3 +20,13 @@ export function validateParams<T>(schema: ZodType<T>): RequestHandler {
     next();
   };
 }
+
+/**
+ * Validate `req.query` against a Zod schema and store parsed values on `res.locals.query`.
+ */
+export function validateQuery<T>(schema: ZodType<T>): RequestHandler {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    res.locals['query'] = schema.parse(req.query);
+    next();
+  };
+}

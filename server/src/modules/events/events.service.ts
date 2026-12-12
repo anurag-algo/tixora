@@ -4,10 +4,12 @@ import { AppError } from '../../utils/AppError.js';
 import {
   archiveEventRecord,
   createEventRecord,
+  findPublishedUpcomingEvents,
   transitionEventStatus,
   updateEventWithCapacityLock,
+  type PublicDiscoveryEventRecord,
 } from './events.repository.js';
-import type { CreateEventInput, UpdateEventInput } from './events.schema.js';
+import type { CreateEventInput, ListEventsQueryInput, UpdateEventInput } from './events.schema.js';
 
 export interface PublicEventDto {
   id: string;
@@ -25,6 +27,34 @@ export interface PublicEventDto {
   deletedAt: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface PublicDiscoveryEventDto {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  venue: string;
+  category: string;
+  eventDateTime: string;
+  ticketPrice: string;
+  totalSeats: number;
+  availableSeats: number;
+  status: EventStatus;
+}
+
+export interface PaginationMetadata {
+  page: number;
+  limit: number;
+  totalItems: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+}
+
+export interface PaginatedEventsResponse {
+  events: PublicDiscoveryEventDto[];
+  pagination: PaginationMetadata;
 }
 
 function createEventNotFoundError(): AppError {
@@ -54,6 +84,54 @@ export function toPublicEventDto(event: Event): PublicEventDto {
     deletedAt: event.deletedAt ? event.deletedAt.toISOString() : null,
     createdAt: event.createdAt.toISOString(),
     updatedAt: event.updatedAt.toISOString(),
+  };
+}
+
+export function toPublicDiscoveryEventDto(
+  event: PublicDiscoveryEventRecord,
+): PublicDiscoveryEventDto {
+  return {
+    id: event.id,
+    code: event.code,
+    name: event.name,
+    description: event.description,
+    venue: event.venue,
+    category: event.category,
+    eventDateTime: event.eventDateTime.toISOString(),
+    ticketPrice: event.ticketPricePaise.toString(),
+    totalSeats: event.totalSeats,
+    availableSeats: event.availableSeats,
+    status: event.status,
+  };
+}
+
+function buildPaginationMetadata(
+  page: number,
+  limit: number,
+  totalItems: number,
+): PaginationMetadata {
+  const totalPages = totalItems === 0 ? 0 : Math.ceil(totalItems / limit);
+  return {
+    page,
+    limit,
+    totalItems,
+    totalPages,
+    hasNextPage: page < totalPages,
+    hasPreviousPage: page > 1 && totalItems > 0,
+  };
+}
+
+export async function listPublishedEvents(
+  query: ListEventsQueryInput,
+): Promise<PaginatedEventsResponse> {
+  const { events, totalItems } = await findPublishedUpcomingEvents({
+    page: query.page,
+    limit: query.limit,
+  });
+
+  return {
+    events: events.map(toPublicDiscoveryEventDto),
+    pagination: buildPaginationMetadata(query.page, query.limit, totalItems),
   };
 }
 

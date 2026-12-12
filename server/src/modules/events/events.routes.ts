@@ -2,35 +2,48 @@ import { Role } from '@prisma/client';
 import { Router } from 'express';
 import { authenticate } from '../../middleware/authenticate.js';
 import { authorizeRoles } from '../../middleware/authorize.js';
-import { validateBody, validateParams } from '../../middleware/validateRequest.js';
+import { validateBody, validateParams, validateQuery } from '../../middleware/validateRequest.js';
 import {
   archiveEventController,
   createEventController,
+  listEventsController,
   updateEventController,
   updateEventStatusController,
 } from './events.controller.js';
 import {
   createEventSchema,
   eventIdParamsSchema,
+  listEventsQuerySchema,
   updateEventSchema,
   updateEventStatusSchema,
 } from './events.schema.js';
 
 export const eventsRouter = Router();
 
-eventsRouter.use(authenticate, authorizeRoles(Role.ADMIN));
+const requireAdmin = [authenticate, authorizeRoles(Role.ADMIN)];
 
-eventsRouter.post('/', validateBody(createEventSchema), createEventController);
+// Public discovery routes
+eventsRouter.get('/', validateQuery(listEventsQuerySchema), listEventsController);
+
+// Admin event management routes
+eventsRouter.post('/', ...requireAdmin, validateBody(createEventSchema), createEventController);
 eventsRouter.put(
   '/:id',
+  ...requireAdmin,
   validateParams(eventIdParamsSchema),
   validateBody(updateEventSchema),
   updateEventController,
 );
 eventsRouter.patch(
   '/:id/status',
+  ...requireAdmin,
   validateParams(eventIdParamsSchema),
   validateBody(updateEventStatusSchema),
   updateEventStatusController,
 );
-eventsRouter.delete('/:id', validateParams(eventIdParamsSchema), archiveEventController);
+eventsRouter.delete(
+  '/:id',
+  ...requireAdmin,
+  validateParams(eventIdParamsSchema),
+  archiveEventController,
+);

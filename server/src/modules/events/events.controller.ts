@@ -3,10 +3,24 @@ import { sendSuccess } from '../../utils/apiResponse.js';
 import { requireAuthenticatedUser } from '../../utils/authorization.js';
 import type {
   CreateEventInput,
+  ListEventsQueryInput,
   UpdateEventInput,
   UpdateEventStatusInput,
 } from './events.schema.js';
-import { archiveEvent, createEvent, updateEvent, updateEventStatus } from './events.service.js';
+import {
+  archiveEvent,
+  createEvent,
+  listPublishedEvents,
+  updateEvent,
+  updateEventStatus,
+} from './events.service.js';
+
+export async function listEventsController(_req: Request, res: Response): Promise<void> {
+  const query = res.locals['query'] as ListEventsQueryInput;
+  const result = await listPublishedEvents(query);
+
+  sendSuccess(res, 200, 'Events retrieved successfully', result);
+}
 
 export async function createEventController(
   req: Request<Record<string, never>, unknown, CreateEventInput>,

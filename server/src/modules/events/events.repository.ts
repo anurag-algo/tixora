@@ -58,6 +58,34 @@ export interface LockedEventRow {
   deletedAt: Date | null;
 }
 
+export const PUBLIC_DISCOVERY_EVENT_SELECT = {
+  id: true,
+  code: true,
+  name: true,
+  description: true,
+  venue: true,
+  category: true,
+  eventDateTime: true,
+  ticketPricePaise: true,
+  totalSeats: true,
+  availableSeats: true,
+  status: true,
+} as const;
+
+export type PublicDiscoveryEventRecord = Prisma.EventGetPayload<{
+  select: typeof PUBLIC_DISCOVERY_EVENT_SELECT;
+}>;
+
+export interface FindPublishedEventsInput {
+  page: number;
+  limit: number;
+}
+
+export interface FindPublishedEventsResult {
+  events: PublicDiscoveryEventRecord[];
+  totalItems: number;
+}
+
 async function lockActiveEventForUpdate(
   tx: Prisma.TransactionClient,
   eventId: string,
@@ -225,5 +253,33 @@ export async function archiveEventRecord(eventId: string): Promise<ArchiveEventR
     });
 
     return { status: 'archived', event: archivedEvent };
+  });
+}
+
+export async function findPublishedUpcomingEvents({
+  page,
+  limit,
+}: FindPublishedEventsInput): Promise<FindPublishedEventsResult> {
+  return withPrismaErrorMapping(async () => {
+    const where: Prisma.EventWhereInput = {
+      status: EventStatus.PUBLISHED,
+      deletedAt: null,
+      eventDateTime: {
+        gt: new Date(),
+      },
+    };
+
+    const [events, totalItems] = await Promise.all([
+      prisma.event.findMany({
+        where,
+        select: PUBLIC_DISCOVERY_EVENT_SELECT,
+        orderBy: [{ eventDateTime: 'asc' }, { id: 'asc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.event.count({ where }),
+    ]);
+
+    return { events, totalItems };
   });
 }
