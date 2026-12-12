@@ -15,10 +15,13 @@ function offsetDate(hoursOffset: number): Date {
 }
 
 describe('POST /api/v1/events/:id/book concurrency & idempotency', () => {
+  let sharedPasswordHash = '';
+
   beforeAll(async () => {
     expect(env.NODE_ENV).toBe('test');
     expect(env.TEST_DATABASE_URL).toContain('tixora_test');
     await prisma.$connect();
+    sharedPasswordHash = await hashPassword('StrongPassword1!');
   });
 
   beforeEach(async () => {
@@ -41,9 +44,8 @@ describe('POST /api/v1/events/:id/book concurrency & idempotency', () => {
   });
 
   async function createUserAndToken(email: string, role: Role = Role.USER) {
-    const passwordHash = await hashPassword('StrongPassword1!');
     const user = await prisma.user.create({
-      data: { name: 'Concurrency User', email, passwordHash, role },
+      data: { name: 'Concurrency User', email, passwordHash: sharedPasswordHash, role },
     });
     const token = signAccessToken({ userId: user.id, role });
     return { user, token };

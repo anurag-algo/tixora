@@ -221,6 +221,21 @@ export async function findBookingById(bookingId: string): Promise<BookingWithEve
   );
 }
 
+export async function findBookingCancelTarget(
+  bookingId: string,
+): Promise<{ id: string; eventId: string; userId: string } | null> {
+  return withPrismaErrorMapping(() =>
+    prisma.booking.findUnique({
+      where: { id: bookingId },
+      select: {
+        id: true,
+        eventId: true,
+        userId: true,
+      },
+    }),
+  );
+}
+
 export async function lockBookingForUpdate(
   tx: Prisma.TransactionClient,
   bookingId: string,

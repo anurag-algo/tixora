@@ -15,7 +15,7 @@ import {
   lockEventForBooking,
   releaseLockedEventTickets,
   reserveLockedEventTickets,
-} from './inventory.service.js';
+} from '../inventory/inventory.service.js';
 
 export interface BookingEventSummaryDto {
   id: string;
@@ -220,21 +220,21 @@ export async function cancelBooking(
   bookingId: string,
   actor: ResourceAccessActor,
 ): Promise<BookingDetailsDto> {
-  const initialBooking = await bookingsRepository.findBookingById(bookingId);
-  if (!initialBooking) {
+  const targetBooking = await bookingsRepository.findBookingCancelTarget(bookingId);
+  if (!targetBooking) {
     throw new AppError('Booking not found', 404, 'BOOKING_NOT_FOUND');
   }
 
   assertResourceAccess({
     actor,
-    ownerId: initialBooking.userId,
+    ownerId: targetBooking.userId,
     allowAdmin: true,
   });
 
   const cancelledBooking = await bookingsRepository.runWithMappedPrismaErrors(() =>
     bookingsRepository.runBookingTransaction(async (tx) => {
       // Lock the Event row BEFORE locking the Booking row to prevent lock-inversion deadlocks.
-      const lockedEvent = await lockEventForBooking(tx, initialBooking.eventId);
+      const lockedEvent = await lockEventForBooking(tx, targetBooking.eventId);
       const lockedBooking = await bookingsRepository.lockBookingForUpdate(tx, bookingId);
 
       if (!lockedBooking) {
