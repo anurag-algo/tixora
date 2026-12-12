@@ -126,23 +126,7 @@ function buildPaginationMetadata(
   };
 }
 
-export async function listPublishedEvents(
-  query: ListEventsQueryInput,
-): Promise<PaginatedEventsResponse> {
-  const { events, totalItems } = await findPublishedUpcomingEvents({
-    page: query.page,
-    limit: query.limit,
-  });
-
-  return {
-    events: events.map(toPublicDiscoveryEventDto),
-    pagination: buildPaginationMetadata(query.page, query.limit, totalItems),
-  };
-}
-
-export async function searchPublishedEvents(
-  query: SearchEventsQueryInput,
-): Promise<PaginatedEventsResponse> {
+function buildSearchEventFilters(query: SearchEventsQueryInput): Prisma.EventWhereInput[] {
   const filters: Prisma.EventWhereInput[] = [];
 
   if (query.q !== undefined) {
@@ -182,16 +166,42 @@ export async function searchPublishedEvents(
     filters.push({ ticketPricePaise: { lte: query.maxPrice } });
   }
 
+  return filters;
+}
+
+function toPaginatedEventsResponse(
+  page: number,
+  limit: number,
+  events: PublicDiscoveryEventRecord[],
+  totalItems: number,
+): PaginatedEventsResponse {
+  return {
+    events: events.map(toPublicDiscoveryEventDto),
+    pagination: buildPaginationMetadata(page, limit, totalItems),
+  };
+}
+
+export async function listPublishedEvents(
+  query: ListEventsQueryInput,
+): Promise<PaginatedEventsResponse> {
   const { events, totalItems } = await findPublishedUpcomingEvents({
     page: query.page,
     limit: query.limit,
-    extraWhere: filters,
   });
 
-  return {
-    events: events.map(toPublicDiscoveryEventDto),
-    pagination: buildPaginationMetadata(query.page, query.limit, totalItems),
-  };
+  return toPaginatedEventsResponse(query.page, query.limit, events, totalItems);
+}
+
+export async function searchPublishedEvents(
+  query: SearchEventsQueryInput,
+): Promise<PaginatedEventsResponse> {
+  const { events, totalItems } = await findPublishedUpcomingEvents({
+    page: query.page,
+    limit: query.limit,
+    extraWhere: buildSearchEventFilters(query),
+  });
+
+  return toPaginatedEventsResponse(query.page, query.limit, events, totalItems);
 }
 
 export async function createEvent(
