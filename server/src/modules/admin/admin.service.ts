@@ -1,4 +1,5 @@
-import { BookingStatus, EventStatus } from '@prisma/client';
+import { EventStatus } from '@prisma/client';
+import { summarizeBookingStatusGroups } from './admin.domain.js';
 import * as adminRepository from './admin.repository.js';
 
 export interface AdminDashboardDto {
@@ -38,20 +39,7 @@ export async function getAdminDashboard(): Promise<AdminDashboardDto> {
     totalEvents += row._count._all;
   }
 
-  let confirmedBookings = 0;
-  let cancelledBookings = 0;
-  let totalTicketsSold = 0;
-  let totalBookingValuePaise = 0n;
-
-  for (const row of bookingsByStatus) {
-    if (row.status === BookingStatus.CONFIRMED) {
-      confirmedBookings = row._count._all;
-      totalTicketsSold = row._sum.ticketCount ?? 0;
-      totalBookingValuePaise = row._sum.totalPricePaise ?? 0n;
-    } else if (row.status === BookingStatus.CANCELLED) {
-      cancelledBookings = row._count._all;
-    }
-  }
+  const bookingSummary = summarizeBookingStatusGroups(bookingsByStatus);
 
   return {
     events: {
@@ -61,15 +49,15 @@ export async function getAdminDashboard(): Promise<AdminDashboardDto> {
       byStatus,
     },
     bookings: {
-      total: confirmedBookings + cancelledBookings,
-      confirmed: confirmedBookings,
-      cancelled: cancelledBookings,
+      total: bookingSummary.totalBookings,
+      confirmed: bookingSummary.confirmedBookings,
+      cancelled: bookingSummary.cancelledBookings,
     },
     tickets: {
-      totalSold: totalTicketsSold,
+      totalSold: bookingSummary.confirmedTickets,
     },
     bookingValue: {
-      totalPaise: totalBookingValuePaise.toString(),
+      totalPaise: bookingSummary.confirmedBookingValuePaise.toString(),
     },
   };
 }
