@@ -1,4 +1,4 @@
-import { EventStatus } from '@prisma/client';
+import { EventStatus, type Prisma } from '@prisma/client';
 
 export const ALLOWED_STATUS_TRANSITIONS: Record<EventStatus, ReadonlyArray<EventStatus>> = {
   [EventStatus.DRAFT]: [EventStatus.PUBLISHED, EventStatus.CANCELLED],
@@ -6,6 +6,9 @@ export const ALLOWED_STATUS_TRANSITIONS: Record<EventStatus, ReadonlyArray<Event
   [EventStatus.CANCELLED]: [],
   [EventStatus.COMPLETED]: [],
 };
+
+export type EventSortField = 'eventDateTime' | 'ticketPrice' | 'name';
+export type SortDirection = 'asc' | 'desc';
 
 export function isValidStatusTransition(from: EventStatus, to: EventStatus): boolean {
   return ALLOWED_STATUS_TRANSITIONS[from].includes(to);
@@ -21,4 +24,22 @@ export function isEventInventoryConsistent(
     availableSeats >= 0 &&
     totalSeats === availableSeats + confirmedBookingTickets
   );
+}
+
+/**
+ * Map allowlisted public sort parameters to Prisma orderBy with deterministic secondary id sort.
+ */
+export function buildEventOrderBy(
+  sortBy: EventSortField = 'eventDateTime',
+  sortOrder: SortDirection = 'asc',
+): Prisma.EventOrderByWithRelationInput[] {
+  switch (sortBy) {
+    case 'ticketPrice':
+      return [{ ticketPricePaise: sortOrder }, { id: 'asc' }];
+    case 'name':
+      return [{ name: sortOrder }, { id: 'asc' }];
+    case 'eventDateTime':
+    default:
+      return [{ eventDateTime: sortOrder }, { id: 'asc' }];
+  }
 }

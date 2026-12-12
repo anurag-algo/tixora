@@ -4,7 +4,13 @@ import {
   withPrismaErrorMapping,
   type PrismaErrorMappingOptions,
 } from '../../utils/prismaErrors.js';
-import { isEventInventoryConsistent, isValidStatusTransition } from './events.domain.js';
+import {
+  buildEventOrderBy,
+  isEventInventoryConsistent,
+  isValidStatusTransition,
+  type EventSortField,
+  type SortDirection,
+} from './events.domain.js';
 
 export const EVENT_CODE_CONFLICT_MESSAGE = 'An event with this code already exists';
 export const EVENT_CODE_CONFLICT_CODE = 'EVENT_CODE_ALREADY_EXISTS';
@@ -75,9 +81,6 @@ export const PUBLIC_DISCOVERY_EVENT_SELECT = {
 export type PublicDiscoveryEventRecord = Prisma.EventGetPayload<{
   select: typeof PUBLIC_DISCOVERY_EVENT_SELECT;
 }>;
-
-export type EventSortField = 'eventDateTime' | 'ticketPrice' | 'name';
-export type SortDirection = 'asc' | 'desc';
 
 export interface FindPublishedEventsInput {
   page: number;
@@ -269,21 +272,6 @@ export function buildBasePublicEventWhere(now = new Date()): Prisma.EventWhereIn
       gt: now,
     },
   };
-}
-
-function buildEventOrderBy(
-  sortBy: EventSortField = 'eventDateTime',
-  sortOrder: SortDirection = 'asc',
-): Prisma.EventOrderByWithRelationInput[] {
-  switch (sortBy) {
-    case 'ticketPrice':
-      return [{ ticketPricePaise: sortOrder }, { id: 'asc' }];
-    case 'name':
-      return [{ name: sortOrder }, { id: 'asc' }];
-    case 'eventDateTime':
-    default:
-      return [{ eventDateTime: sortOrder }, { id: 'asc' }];
-  }
 }
 
 export async function findPublishedUpcomingEvents({

@@ -1,6 +1,7 @@
 import { EventStatus } from '@prisma/client';
 import { describe, expect, it } from 'vitest';
 import {
+  buildEventOrderBy,
   isEventInventoryConsistent,
   isValidStatusTransition,
 } from '../../src/modules/events/events.domain.js';
@@ -25,5 +26,14 @@ describe('events.domain', () => {
     expect(isEventInventoryConsistent(0, 0, 0)).toBe(false);
     expect(isEventInventoryConsistent(100, -1, 101)).toBe(false);
     expect(isEventInventoryConsistent(100, 80, 25)).toBe(false);
+  });
+
+  it('maps allowlisted sort fields to deterministic Prisma orderBy clauses', () => {
+    expect(buildEventOrderBy()).toEqual([{ eventDateTime: 'asc' }, { id: 'asc' }]);
+    expect(buildEventOrderBy('ticketPrice', 'desc')).toEqual([
+      { ticketPricePaise: 'desc' },
+      { id: 'asc' },
+    ]);
+    expect(buildEventOrderBy('name', 'asc')).toEqual([{ name: 'asc' }, { id: 'asc' }]);
   });
 });

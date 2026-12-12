@@ -169,43 +169,34 @@ function buildSearchEventFilters(query: SearchEventsQueryInput): Prisma.EventWhe
   return filters;
 }
 
-function toPaginatedEventsResponse(
-  page: number,
-  limit: number,
-  events: PublicDiscoveryEventRecord[],
-  totalItems: number,
-): PaginatedEventsResponse {
+async function queryPublishedEvents(
+  query: ListEventsQueryInput,
+  extraWhere?: Prisma.EventWhereInput[],
+): Promise<PaginatedEventsResponse> {
+  const { events, totalItems } = await findPublishedUpcomingEvents({
+    page: query.page,
+    limit: query.limit,
+    sortBy: query.sortBy,
+    sortOrder: query.sortOrder,
+    extraWhere,
+  });
+
   return {
     events: events.map(toPublicDiscoveryEventDto),
-    pagination: buildPaginationMetadata(page, limit, totalItems),
+    pagination: buildPaginationMetadata(query.page, query.limit, totalItems),
   };
 }
 
 export async function listPublishedEvents(
   query: ListEventsQueryInput,
 ): Promise<PaginatedEventsResponse> {
-  const { events, totalItems } = await findPublishedUpcomingEvents({
-    page: query.page,
-    limit: query.limit,
-    sortBy: query.sortBy,
-    sortOrder: query.sortOrder,
-  });
-
-  return toPaginatedEventsResponse(query.page, query.limit, events, totalItems);
+  return queryPublishedEvents(query);
 }
 
 export async function searchPublishedEvents(
   query: SearchEventsQueryInput,
 ): Promise<PaginatedEventsResponse> {
-  const { events, totalItems } = await findPublishedUpcomingEvents({
-    page: query.page,
-    limit: query.limit,
-    sortBy: query.sortBy,
-    sortOrder: query.sortOrder,
-    extraWhere: buildSearchEventFilters(query),
-  });
-
-  return toPaginatedEventsResponse(query.page, query.limit, events, totalItems);
+  return queryPublishedEvents(query, buildSearchEventFilters(query));
 }
 
 export async function createEvent(
