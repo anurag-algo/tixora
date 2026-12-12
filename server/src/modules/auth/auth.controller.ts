@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { sendSuccess } from '../../utils/apiResponse.js';
-import { createUnauthorizedError } from '../../utils/authorization.js';
+import { requireAuthenticatedUser } from '../../utils/authorization.js';
 import {
   clearRefreshTokenCookie,
   REFRESH_COOKIE_NAME,
@@ -57,11 +57,8 @@ export async function logoutController(req: Request, res: Response): Promise<voi
 }
 
 export async function logoutAllController(req: Request, res: Response): Promise<void> {
-  if (!req.user) {
-    throw createUnauthorizedError();
-  }
-
-  const result = await logoutAllUserSessions(req.user.id);
+  const user = requireAuthenticatedUser(req);
+  const result = await logoutAllUserSessions(user.id);
   clearRefreshTokenCookie(res);
 
   sendSuccess(res, 200, 'All sessions revoked successfully', result);

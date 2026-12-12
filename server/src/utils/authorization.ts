@@ -1,8 +1,17 @@
 import { Role } from '@prisma/client';
+import type { Request } from 'express';
+import type { PublicUser } from '../modules/auth/auth.repository.js';
 import { AppError } from './AppError.js';
 
 export function createUnauthorizedError(message = 'Authentication required'): AppError {
   return new AppError(message, 401, 'UNAUTHORIZED');
+}
+
+export function requireAuthenticatedUser(req: Request): PublicUser {
+  if (!req.user) {
+    throw createUnauthorizedError();
+  }
+  return req.user;
 }
 
 export function createForbiddenError(message = 'Forbidden: insufficient permissions'): AppError {
