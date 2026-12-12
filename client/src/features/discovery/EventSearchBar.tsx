@@ -1,6 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { Button } from '../../components/ui/Button';
 
+const SEARCH_FIELD_BOX_CLASS =
+  'flex items-center gap-gutter-xs px-3 py-2 rounded-lg bg-light-surface-container-low/70 border border-light-outline-variant/40';
+const SEARCH_INPUT_CLASS =
+  'w-full bg-transparent border-0 focus:outline-none font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant/70';
+
 export interface EventSearchBarValues {
   q: string;
   name: string;
@@ -34,7 +39,7 @@ export function EventSearchBar({ q, name, venue, onSubmit }: EventSearchBarProps
       onSubmit={handleSubmit}
       className="p-gutter-md rounded-xl bg-light-surface-container-lowest border border-light-outline-variant shadow-sm grid grid-cols-1 md:grid-cols-12 gap-gutter-sm items-center focus-within:ring-2 focus-within:ring-light-primary"
     >
-      <div className="md:col-span-4 flex items-center gap-gutter-xs px-3 py-2 rounded-lg bg-light-surface-container-low/70 border border-light-outline-variant/40">
+      <div className={`md:col-span-4 ${SEARCH_FIELD_BOX_CLASS}`}>
         <span
           className="material-symbols-outlined text-light-on-surface-variant text-[20px] shrink-0"
           aria-hidden="true"
@@ -47,11 +52,11 @@ export function EventSearchBar({ q, name, venue, onSubmit }: EventSearchBarProps
           onChange={(e) => setDraftQ(e.target.value)}
           aria-label="Search keyword"
           placeholder="Search keyword (artist, title, venue)..."
-          className="w-full bg-transparent border-0 focus:outline-none font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant/70"
+          className={SEARCH_INPUT_CLASS}
         />
       </div>
 
-      <div className="md:col-span-3 flex items-center gap-gutter-xs px-3 py-2 rounded-lg bg-light-surface-container-low/70 border border-light-outline-variant/40">
+      <div className={`md:col-span-3 ${SEARCH_FIELD_BOX_CLASS}`}>
         <span
           className="material-symbols-outlined text-light-on-surface-variant text-[18px] shrink-0"
           aria-hidden="true"
@@ -64,11 +69,11 @@ export function EventSearchBar({ q, name, venue, onSubmit }: EventSearchBarProps
           onChange={(e) => setDraftName(e.target.value)}
           aria-label="Event name"
           placeholder="Filter by event name..."
-          className="w-full bg-transparent border-0 focus:outline-none font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant/70"
+          className={SEARCH_INPUT_CLASS}
         />
       </div>
 
-      <div className="md:col-span-3 flex items-center gap-gutter-xs px-3 py-2 rounded-lg bg-light-surface-container-low/70 border border-light-outline-variant/40">
+      <div className={`md:col-span-3 ${SEARCH_FIELD_BOX_CLASS}`}>
         <span
           className="material-symbols-outlined text-light-primary text-[18px] shrink-0"
           aria-hidden="true"
@@ -81,7 +86,7 @@ export function EventSearchBar({ q, name, venue, onSubmit }: EventSearchBarProps
           onChange={(e) => setDraftVenue(e.target.value)}
           aria-label="Venue or city"
           placeholder="Venue or city (e.g. Mumbai)..."
-          className="w-full bg-transparent border-0 focus:outline-none font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant/70"
+          className={SEARCH_INPUT_CLASS}
         />
       </div>
 

@@ -8,6 +8,23 @@ import {
   type EventDiscoveryFilters,
 } from './eventDiscoveryParams';
 
+const FILTER_INPUT_CLASS =
+  'rounded-md bg-light-surface-container-low/70 border border-light-outline-variant px-3 py-2 font-body text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary';
+const FILTER_LABEL_CLASS = 'font-label text-label-md text-light-on-surface-variant';
+
+function hasResettableFilters(draft: EventDiscoveryFilters, hasActiveFilters: boolean): boolean {
+  return Boolean(
+    hasActiveFilters ||
+    draft.sortBy !== 'eventDateTime' ||
+    draft.sortOrder !== 'asc' ||
+    draft.category !== 'all' ||
+    draft.dateFrom ||
+    draft.dateTo ||
+    draft.minRupees ||
+    draft.maxRupees,
+  );
+}
+
 export interface EventFiltersPanelProps {
   filters: EventDiscoveryFilters;
   hasActiveFilters: boolean;
@@ -59,10 +76,7 @@ export function EventFiltersPanel({
     <div className="p-gutter-lg rounded-xl bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm flex flex-col gap-gutter-md">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-gutter-sm items-end">
         <div className="flex flex-col gap-gutter-xs">
-          <label
-            htmlFor="filter-category"
-            className="font-label text-label-md text-light-on-surface-variant"
-          >
+          <label htmlFor="filter-category" className={FILTER_LABEL_CLASS}>
             Category
           </label>
           <select
@@ -70,7 +84,7 @@ export function EventFiltersPanel({
             aria-label="Category"
             value={draft.category}
             onChange={(e) => setDraft((prev) => ({ ...prev, category: e.target.value }))}
-            className="rounded-md bg-light-surface-container-low/70 border border-light-outline-variant px-3 py-2 font-body text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary"
+            className={FILTER_INPUT_CLASS}
           >
             <option value="all">All Categories</option>
             {STITCH_EVENT_CATEGORIES.map((item) => (
@@ -82,10 +96,7 @@ export function EventFiltersPanel({
         </div>
 
         <div className="flex flex-col gap-gutter-xs">
-          <label
-            htmlFor="filter-date-from"
-            className="font-label text-label-md text-light-on-surface-variant"
-          >
+          <label htmlFor="filter-date-from" className={FILTER_LABEL_CLASS}>
             From date
           </label>
           <input
@@ -94,15 +105,12 @@ export function EventFiltersPanel({
             aria-label="From date"
             value={draft.dateFrom}
             onChange={(e) => setDraft((prev) => ({ ...prev, dateFrom: e.target.value }))}
-            className="rounded-md bg-light-surface-container-low/70 border border-light-outline-variant px-3 py-2 font-body text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary"
+            className={FILTER_INPUT_CLASS}
           />
         </div>
 
         <div className="flex flex-col gap-gutter-xs">
-          <label
-            htmlFor="filter-date-to"
-            className="font-label text-label-md text-light-on-surface-variant"
-          >
+          <label htmlFor="filter-date-to" className={FILTER_LABEL_CLASS}>
             To date
           </label>
           <input
@@ -111,15 +119,12 @@ export function EventFiltersPanel({
             aria-label="To date"
             value={draft.dateTo}
             onChange={(e) => setDraft((prev) => ({ ...prev, dateTo: e.target.value }))}
-            className="rounded-md bg-light-surface-container-low/70 border border-light-outline-variant px-3 py-2 font-body text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary"
+            className={FILTER_INPUT_CLASS}
           />
         </div>
 
         <div className="flex flex-col gap-gutter-xs">
-          <label
-            htmlFor="filter-min-price"
-            className="font-label text-label-md text-light-on-surface-variant"
-          >
+          <label htmlFor="filter-min-price" className={FILTER_LABEL_CLASS}>
             Min price (₹)
           </label>
           <input
@@ -130,15 +135,12 @@ export function EventFiltersPanel({
             placeholder="0"
             value={draft.minRupees}
             onChange={(e) => setDraft((prev) => ({ ...prev, minRupees: e.target.value }))}
-            className="rounded-md bg-light-surface-container-low/70 border border-light-outline-variant px-3 py-2 font-body text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary tabular-nums"
+            className={`${FILTER_INPUT_CLASS} tabular-nums`}
           />
         </div>
 
         <div className="flex flex-col gap-gutter-xs">
-          <label
-            htmlFor="filter-max-price"
-            className="font-label text-label-md text-light-on-surface-variant"
-          >
+          <label htmlFor="filter-max-price" className={FILTER_LABEL_CLASS}>
             Max price (₹)
           </label>
           <input
@@ -149,15 +151,12 @@ export function EventFiltersPanel({
             placeholder="10000"
             value={draft.maxRupees}
             onChange={(e) => setDraft((prev) => ({ ...prev, maxRupees: e.target.value }))}
-            className="rounded-md bg-light-surface-container-low/70 border border-light-outline-variant px-3 py-2 font-body text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary tabular-nums"
+            className={`${FILTER_INPUT_CLASS} tabular-nums`}
           />
         </div>
 
         <div className="flex flex-col gap-gutter-xs">
-          <label
-            htmlFor="filter-sort-by"
-            className="font-label text-label-md text-light-on-surface-variant"
-          >
+          <label htmlFor="filter-sort-by" className={FILTER_LABEL_CLASS}>
             Sort by
           </label>
           <select
@@ -167,7 +166,7 @@ export function EventFiltersPanel({
             onChange={(e) =>
               setDraft((prev) => ({ ...prev, sortBy: e.target.value as EventSortBy }))
             }
-            className="rounded-md bg-light-surface-container-low/70 border border-light-outline-variant px-3 py-2 font-body text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary"
+            className={FILTER_INPUT_CLASS}
           >
             <option value="eventDateTime">Event Date</option>
             <option value="ticketPrice">Ticket Price</option>
@@ -176,10 +175,7 @@ export function EventFiltersPanel({
         </div>
 
         <div className="flex flex-col gap-gutter-xs">
-          <label
-            htmlFor="filter-sort-order"
-            className="font-label text-label-md text-light-on-surface-variant"
-          >
+          <label htmlFor="filter-sort-order" className={FILTER_LABEL_CLASS}>
             Order
           </label>
           <select
@@ -189,7 +185,7 @@ export function EventFiltersPanel({
             onChange={(e) =>
               setDraft((prev) => ({ ...prev, sortOrder: e.target.value as SortOrder }))
             }
-            className="rounded-md bg-light-surface-container-low/70 border border-light-outline-variant px-3 py-2 font-body text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary"
+            className={FILTER_INPUT_CLASS}
           >
             <option value="asc">Ascending (ASC)</option>
             <option value="desc">Descending (DESC)</option>
@@ -207,14 +203,7 @@ export function EventFiltersPanel({
       )}
 
       <div className="flex flex-wrap items-center justify-end gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant/40">
-        {(hasActiveFilters ||
-          draft.sortBy !== 'eventDateTime' ||
-          draft.sortOrder !== 'asc' ||
-          draft.category !== 'all' ||
-          draft.dateFrom ||
-          draft.dateTo ||
-          draft.minRupees ||
-          draft.maxRupees) && (
+        {hasResettableFilters(draft, hasActiveFilters) && (
           <Button variant="outline" size="sm" onClick={handleClear}>
             Clear filters
           </Button>
