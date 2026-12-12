@@ -1,4 +1,4 @@
-import { Role } from '@prisma/client';
+import { Prisma, Role } from '@prisma/client';
 import { prisma } from '../../lib/prisma.js';
 import { AppError } from '../../utils/AppError.js';
 import { withPrismaErrorMapping } from '../../utils/prismaErrors.js';
@@ -206,11 +206,11 @@ export async function rotateAuthSession(
   );
 }
 
-export async function revokeAuthSessionByTokenHash(tokenHash: string): Promise<number> {
+async function revokeSessionsWhere(where: Prisma.AuthSessionWhereInput): Promise<number> {
   return withPrismaErrorMapping(async () => {
     const result = await prisma.authSession.updateMany({
       where: {
-        tokenHash,
+        ...where,
         revokedAt: null,
       },
       data: {
@@ -221,17 +221,10 @@ export async function revokeAuthSessionByTokenHash(tokenHash: string): Promise<n
   });
 }
 
+export async function revokeAuthSessionByTokenHash(tokenHash: string): Promise<number> {
+  return revokeSessionsWhere({ tokenHash });
+}
+
 export async function revokeAllUserAuthSessions(userId: string): Promise<number> {
-  return withPrismaErrorMapping(async () => {
-    const result = await prisma.authSession.updateMany({
-      where: {
-        userId,
-        revokedAt: null,
-      },
-      data: {
-        revokedAt: new Date(),
-      },
-    });
-    return result.count;
-  });
+  return revokeSessionsWhere({ userId });
 }

@@ -104,12 +104,20 @@ export async function loginUser(input: LoginInput): Promise<AuthSessionResponse>
   return buildAuthSessionResponse(user, refreshToken);
 }
 
+function extractNonEmptyToken(rawToken: unknown): string | null {
+  if (typeof rawToken !== 'string' || rawToken.trim().length === 0) {
+    return null;
+  }
+  return rawToken;
+}
+
 export async function refreshSession(rawRefreshToken: unknown): Promise<AuthSessionResponse> {
-  if (typeof rawRefreshToken !== 'string' || rawRefreshToken.trim().length === 0) {
+  const token = extractNonEmptyToken(rawRefreshToken);
+  if (!token) {
     throw createInvalidRefreshTokenError();
   }
 
-  const currentTokenHash = hashRefreshToken(rawRefreshToken);
+  const currentTokenHash = hashRefreshToken(token);
   const nextRefreshToken = generateRefreshToken();
 
   const rotationResult = await rotateAuthSession({
@@ -126,11 +134,12 @@ export async function refreshSession(rawRefreshToken: unknown): Promise<AuthSess
 }
 
 export async function logoutCurrentSession(rawRefreshToken: unknown): Promise<void> {
-  if (typeof rawRefreshToken !== 'string' || rawRefreshToken.trim().length === 0) {
+  const token = extractNonEmptyToken(rawRefreshToken);
+  if (!token) {
     return;
   }
 
-  await revokeAuthSessionByTokenHash(hashRefreshToken(rawRefreshToken));
+  await revokeAuthSessionByTokenHash(hashRefreshToken(token));
 }
 
 export async function logoutAllUserSessions(userId: string): Promise<{ revokedCount: number }> {
