@@ -1,6 +1,7 @@
 import type { Server } from 'node:http';
 import { app } from './app.js';
 import { env } from './config/env.js';
+import { disconnectPrisma } from './lib/prisma.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -25,13 +26,21 @@ function shutdown(signal: string): void {
   forceExitTimer.unref();
 
   server.close((err) => {
-    clearTimeout(forceExitTimer);
-    if (err) {
-      console.error('Error closing HTTP server:', err);
-      process.exit(1);
-    }
-    console.info('HTTP server closed cleanly.');
-    process.exit(0);
+    void (async () => {
+      try {
+        await disconnectPrisma();
+      } catch (disconnectError) {
+        console.error('Error disconnecting Prisma:', disconnectError);
+      } finally {
+        clearTimeout(forceExitTimer);
+        if (err) {
+          console.error('Error closing HTTP server:', err);
+          process.exit(1);
+        }
+        console.info('HTTP server closed cleanly.');
+        process.exit(0);
+      }
+    })();
   });
 }
 
