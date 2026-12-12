@@ -10,3 +10,13 @@ export function validateBody<T>(schema: ZodType<T>): RequestHandler {
     next();
   };
 }
+
+/**
+ * Validate `req.params` against a Zod schema before entering the controller.
+ */
+export function validateParams<T>(schema: ZodType<T>): RequestHandler {
+  return (req: Request, _res: Response, next: NextFunction): void => {
+    schema.parse(req.params ?? {});
+    next();
+  };
+}

@@ -1,7 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import type { Event, EventStatus } from '@prisma/client';
-import { createEventRecord } from './events.repository.js';
-import type { CreateEventInput } from './events.schema.js';
+import { AppError } from '../../utils/AppError.js';
+import { createEventRecord, updateEventWithCapacityLock } from './events.repository.js';
+import type { CreateEventInput, UpdateEventInput } from './events.schema.js';
 
 export interface PublicEventDto {
   id: string;
@@ -64,4 +65,34 @@ export async function createEvent(
   });
 
   return toPublicEventDto(event);
+}
+
+export async function updateEvent(
+  eventId: string,
+  input: UpdateEventInput,
+): Promise<PublicEventDto> {
+  const result = await updateEventWithCapacityLock(eventId, {
+    ...(input.code !== undefined ? { code: input.code } : {}),
+    ...(input.name !== undefined ? { name: input.name } : {}),
+    ...(input.description !== undefined ? { description: input.description } : {}),
+    ...(input.venue !== undefined ? { venue: input.venue } : {}),
+    ...(input.category !== undefined ? { category: input.category } : {}),
+    ...(input.eventDateTime !== undefined ? { eventDateTime: input.eventDateTime } : {}),
+    ...(input.ticketPrice !== undefined ? { ticketPricePaise: BigInt(input.ticketPrice) } : {}),
+    ...(input.totalSeats !== undefined ? { totalSeats: input.totalSeats } : {}),
+  });
+
+  if (result.status === 'not_found') {
+    throw new AppError('Event not found', 404, 'EVENT_NOT_FOUND');
+  }
+
+  if (result.status === 'insufficient_capacity') {
+    throw new AppError(
+      'Total seats cannot be less than confirmed booked tickets',
+      409,
+      'INSUFFICIENT_CAPACITY',
+    );
+  }
+
+  return toPublicEventDto(result.event);
 }

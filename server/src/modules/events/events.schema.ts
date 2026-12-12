@@ -54,4 +54,15 @@ export const createEventSchema = z.object({
   totalSeats: totalSeatsSchema,
 });
 
+export const eventIdParamsSchema = z.object({
+  id: z.string().uuid('Invalid event ID format'),
+});
+
+export const updateEventSchema = createEventSchema
+  .partial()
+  .refine((data) => Object.keys(data).length > 0, {
+    message: 'At least one updatable field is required',
+  });
+
 export type CreateEventInput = z.infer<typeof createEventSchema>;
+export type UpdateEventInput = z.infer<typeof updateEventSchema>;
