@@ -1,6 +1,7 @@
 import type {
   AuthSessionPayload,
   AuthUser,
+  GoogleAuthRequestPayload,
   LoginRequestPayload,
   LogoutAllPayload,
   RegisterRequestPayload,
@@ -25,6 +26,16 @@ export async function loginUserApi(payload: LoginRequestPayload): Promise<AuthSe
     email: payload.email,
     password: payload.password,
   });
+  return response.data.data;
+}
+
+export async function googleAuthApi(
+  payload: GoogleAuthRequestPayload,
+): Promise<AuthSessionPayload> {
+  const response = await apiClient.post<ApiSuccessEnvelope<AuthSessionPayload>>(
+    '/v1/auth/google',
+    payload,
+  );
   return response.data.data;
 }
 

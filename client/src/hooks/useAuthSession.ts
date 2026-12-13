@@ -2,7 +2,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { getAuthService } from '../services/serviceRegistry';
 import { useAuthStore } from '../store/authStore';
-import type { LoginRequestPayload, RegisterRequestPayload } from '../types/auth';
+import type {
+  GoogleAuthRequestPayload,
+  LoginRequestPayload,
+  RegisterRequestPayload,
+} from '../types/auth';
 
 export function useAuthBootstrap(): void {
   const status = useAuthStore((state) => state.status);
@@ -52,6 +56,15 @@ export function useAuthActions() {
     },
   });
 
+  const googleAuthMutation = useMutation({
+    mutationFn: async (payload: GoogleAuthRequestPayload) => {
+      const session = await getAuthService().googleAuth(payload);
+      useAuthStore.getState().setSession(session.accessToken, session.user);
+      queryClient.clear();
+      return session;
+    },
+  });
+
   const logoutMutation = useMutation({
     mutationFn: async () => {
       try {
@@ -75,6 +88,7 @@ export function useAuthActions() {
   return {
     loginMutation,
     registerMutation,
+    googleAuthMutation,
     logoutMutation,
     logoutAllMutation,
   };

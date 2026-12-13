@@ -110,6 +110,19 @@ describe('Standalone Demo Mode (VITE_DEMO_MODE)', () => {
     } catch (err) {
       expect(getApiErrorStatus(err)).toBe(401);
     }
+
+    const googleNew = await demoAuthService.googleAuth({
+      email: 'Meera.Nair@Gmail.com',
+      name: 'Meera Nair',
+    });
+    expect(googleNew.user.email).toBe('meera.nair@gmail.com');
+    expect(googleNew.user.role).toBe('USER');
+
+    const googleExisting = await demoAuthService.googleAuth({
+      email: 'meera.nair@gmail.com',
+      name: 'Meera Nair',
+    });
+    expect(googleExisting.user.id).toBe(googleNew.user.id);
   });
 
   it('enforces booking quantity limits, idempotency, inventory updates, persistence, and cancellation rules', async () => {

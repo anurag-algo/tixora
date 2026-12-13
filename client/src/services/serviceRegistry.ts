@@ -24,6 +24,7 @@ import type {
 import type {
   AuthSessionPayload,
   AuthUser,
+  GoogleAuthRequestPayload,
   LoginRequestPayload,
   LogoutAllPayload,
   RegisterRequestPayload,
@@ -40,6 +41,7 @@ import type {
 export interface AuthServiceAdapter {
   register: (payload: RegisterRequestPayload) => Promise<AuthUser>;
   login: (payload: LoginRequestPayload) => Promise<AuthSessionPayload>;
+  googleAuth: (payload: GoogleAuthRequestPayload) => Promise<AuthSessionPayload>;
   refresh: () => Promise<AuthSessionPayload>;
   logout: () => Promise<void>;
   logoutAll: () => Promise<LogoutAllPayload>;
@@ -81,6 +83,7 @@ export interface AdminServiceAdapter {
 const productionAuthService: AuthServiceAdapter = {
   register: (payload) => authApi.registerUserApi(payload),
   login: (payload) => authApi.loginUserApi(payload),
+  googleAuth: (payload) => authApi.googleAuthApi(payload),
   refresh: () => authApi.refreshSessionApi(),
   logout: () => authApi.logoutUserApi(),
   logoutAll: () => authApi.logoutAllSessionsApi(),

@@ -25,6 +25,7 @@ import type {
 import type {
   AuthSessionPayload,
   AuthUser,
+  GoogleAuthRequestPayload,
   LoginRequestPayload,
   LogoutAllPayload,
   RegisterRequestPayload,
@@ -350,6 +351,42 @@ export const demoAuthService: AuthServiceAdapter = {
     const user = state.users.find((u) => u.email.toLowerCase() === normalizedEmail);
     if (!user || user.password !== payload.password) {
       throw createDemoError(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
+    }
+
+    state.currentUserId = user.id;
+    saveDemoState(state);
+
+    return {
+      accessToken: `demo-access-token-${user.id}`,
+      tokenType: 'Bearer',
+      expiresIn: 900,
+      user: toAuthUser(user),
+    };
+  },
+
+  async googleAuth(payload: GoogleAuthRequestPayload): Promise<AuthSessionPayload> {
+    const state = loadDemoState();
+    const rawEmail = payload.email?.trim().toLowerCase() ?? '';
+    if (!rawEmail || !rawEmail.includes('@')) {
+      throw createDemoError(
+        400,
+        'INVALID_GOOGLE_EMAIL',
+        'A valid Google email address is required.',
+      );
+    }
+
+    let user = state.users.find((u) => u.email.toLowerCase() === rawEmail);
+    if (!user) {
+      const fallbackName = rawEmail.split('@')[0] || 'Google User';
+      user = {
+        id: generateDemoUuid(),
+        name: payload.name?.trim() || fallbackName,
+        email: rawEmail,
+        role: 'USER',
+        createdAt: new Date().toISOString(),
+        password: `google-oauth-${generateDemoUuid()}`,
+      };
+      state.users.push(user);
     }
 
     state.currentUserId = user.id;

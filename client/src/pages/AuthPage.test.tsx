@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as envConfig from '../config/env';
 import * as authApi from '../services/authApi';
 import { useAuthStore } from '../store/authStore';
 import { createNormalizedApiError } from '../utils/apiError';
@@ -62,7 +63,7 @@ describe('AuthPage (/login and /register)', () => {
     ).toBeInTheDocument();
     expect(screen.getByLabelText(/full name/i)).toBeInTheDocument();
     expect(screen.queryByLabelText(/role/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/google/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /continue with google/i })).toBeInTheDocument();
   });
 
   it('shows Zod validation messages on empty login or weak registration password', async () => {
@@ -172,5 +173,56 @@ describe('AuthPage (/login and /register)', () => {
     });
 
     expect(await screen.findByTestId('current-route')).toHaveTextContent('/');
+  });
+
+  it('redirects already authenticated users away from /login and /register', async () => {
+    useAuthStore.getState().setSession('jwt-user', {
+      id: '11111111-1111-1111-1111-111111111111',
+      name: 'Ananya Sharma',
+      email: 'ananya@example.com',
+      role: 'USER',
+      createdAt: '2026-12-01T00:00:00.000Z',
+    });
+
+    renderAuthRoute('/register');
+    expect(await screen.findByTestId('current-route')).toHaveTextContent('/');
+    expect(screen.queryByRole('button', { name: /create account/i })).not.toBeInTheDocument();
+  });
+
+  it('supports login and signup with Google account in Demo Mode', async () => {
+    window.localStorage.clear();
+    vi.spyOn(envConfig, 'isDemoModeEnabled').mockReturnValue(true);
+
+    renderAuthRoute('/login');
+
+    fireEvent.click(screen.getByRole('button', { name: /continue with google/i }));
+    expect(
+      await screen.findByRole('dialog', { name: /continue with google/i }),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/google full name/i), {
+      target: { value: 'Karan Johar' },
+    });
+    fireEvent.change(screen.getByLabelText(/google email/i), {
+      target: { value: 'karan.test@gmail.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /continue with this google account/i }));
+
+    await waitFor(() => {
+      expect(useAuthStore.getState().status).toBe('authenticated');
+      expect(useAuthStore.getState().user?.email).toBe('karan.test@gmail.com');
+      expect(useAuthStore.getState().user?.role).toBe('USER');
+    });
+
+    expect(await screen.findByTestId('current-route')).toHaveTextContent('/');
+  });
+
+  it('shows honest Google Sign-In configuration notice in API mode when VITE_GOOGLE_CLIENT_ID is unset', async () => {
+    vi.spyOn(envConfig, 'isDemoModeEnabled').mockReturnValue(false);
+
+    renderAuthRoute('/login');
+
+    fireEvent.click(screen.getByRole('button', { name: /continue with google/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/google sign-in is not configured/i);
   });
 });

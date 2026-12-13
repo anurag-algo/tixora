@@ -26,6 +26,12 @@ export interface LoginRequestPayload {
   password: string;
 }
 
+export interface GoogleAuthRequestPayload {
+  idToken?: string;
+  email?: string;
+  name?: string;
+}
+
 export interface LogoutAllPayload {
   revokedCount: number;
 }

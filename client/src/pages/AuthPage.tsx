@@ -1,19 +1,22 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { Button } from '../components/ui/Button';
-import { isDemoModeEnabled } from '../config/env';
+import { getGoogleClientId, isDemoModeEnabled } from '../config/env';
 import { DEMO_ADMIN_CREDENTIALS, DEMO_USER_CREDENTIALS } from '../demo/demoSeedData';
 import { AuthPasswordField, AuthTextField } from '../features/auth/AuthFormFields';
+import { GoogleAuthModal } from '../features/auth/GoogleAuthModal';
 import {
   loginFormSchema,
   registerFormSchema,
   type LoginFormValues,
   type RegisterFormValues,
 } from '../features/auth/authValidation';
+import { requestGoogleIdToken } from '../features/auth/googleIdentity';
 import { useAuthActions } from '../hooks/useAuthSession';
+import { useAuthStore } from '../store/authStore';
 import { getApiErrorMessage } from '../utils/apiError';
 
 export type AuthMode = 'login' | 'register';
@@ -30,12 +33,39 @@ function getSafeRedirectPath(rawRedirect: string | null, role: 'USER' | 'ADMIN')
   return role === 'ADMIN' ? '/admin' : '/';
 }
 
+function GoogleMark() {
+  return (
+    <svg className="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+      />
+    </svg>
+  );
+}
+
 export function AuthPage({ initialMode = 'login' }: AuthPageProps) {
   const [mode, setMode] = useState<AuthMode>(initialMode);
+  const [isGoogleModalOpen, setIsGoogleModalOpen] = useState(false);
+  const [googleNotice, setGoogleNotice] = useState<string | null>(null);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  const { loginMutation, registerMutation } = useAuthActions();
+  const authStatus = useAuthStore((state) => state.status);
+  const authUser = useAuthStore((state) => state.user);
+  const { loginMutation, registerMutation, googleAuthMutation } = useAuthActions();
 
   const loginForm = useForm<LoginFormValues>({
     resolver: zodResolver(loginFormSchema),
@@ -47,14 +77,33 @@ export function AuthPage({ initialMode = 'login' }: AuthPageProps) {
     defaultValues: { name: '', email: '', password: '' },
   });
 
+  const isLogin = mode === 'login';
+  const activeError =
+    (isLogin ? loginMutation.error : registerMutation.error) ?? googleAuthMutation.error;
+  const isSubmitting =
+    loginMutation.isPending || registerMutation.isPending || googleAuthMutation.isPending;
+
+  useEffect(() => {
+    document.title = isLogin ? 'Sign In | Tixora' : 'Create Account | Tixora';
+  }, [isLogin]);
+
+  if (authStatus === 'authenticated' && authUser) {
+    return (
+      <Navigate to={getSafeRedirectPath(searchParams.get('redirect'), authUser.role)} replace />
+    );
+  }
+
   const switchMode = (nextMode: AuthMode) => {
     setMode(nextMode);
+    setGoogleNotice(null);
     loginMutation.reset();
     registerMutation.reset();
+    googleAuthMutation.reset();
   };
 
   const handleLoginSubmit = loginForm.handleSubmit(async (values) => {
     try {
+      setGoogleNotice(null);
       const session = await loginMutation.mutateAsync(values);
       const nextRoute = getSafeRedirectPath(searchParams.get('redirect'), session.user.role);
       void navigate(nextRoute, { replace: true });
@@ -65,6 +114,7 @@ export function AuthPage({ initialMode = 'login' }: AuthPageProps) {
 
   const handleRegisterSubmit = registerForm.handleSubmit(async (values) => {
     try {
+      setGoogleNotice(null);
       const session = await registerMutation.mutateAsync(values);
       const nextRoute = getSafeRedirectPath(searchParams.get('redirect'), session.user.role);
       void navigate(nextRoute, { replace: true });
@@ -73,13 +123,45 @@ export function AuthPage({ initialMode = 'login' }: AuthPageProps) {
     }
   });
 
-  const isLogin = mode === 'login';
-  const activeError = isLogin ? loginMutation.error : registerMutation.error;
-  const isSubmitting = isLogin ? loginMutation.isPending : registerMutation.isPending;
+  const handleGoogleButtonClick = async () => {
+    setGoogleNotice(null);
+    googleAuthMutation.reset();
 
-  useEffect(() => {
-    document.title = isLogin ? 'Sign In | Tixora' : 'Create Account | Tixora';
-  }, [isLogin]);
+    if (isDemoModeEnabled()) {
+      setIsGoogleModalOpen(true);
+      return;
+    }
+
+    const googleClientId = getGoogleClientId();
+    if (!googleClientId) {
+      setGoogleNotice(
+        'Google Sign-In is not configured for live API mode. Configure VITE_GOOGLE_CLIENT_ID or continue with email and password.',
+      );
+      return;
+    }
+
+    try {
+      const idToken = await requestGoogleIdToken(googleClientId);
+      const session = await googleAuthMutation.mutateAsync({ idToken });
+      const nextRoute = getSafeRedirectPath(searchParams.get('redirect'), session.user.role);
+      void navigate(nextRoute, { replace: true });
+    } catch (err) {
+      setGoogleNotice(
+        getApiErrorMessage(err, 'Google Sign-In could not be completed. Please try again.'),
+      );
+    }
+  };
+
+  const handleDemoGoogleSelect = async (payload: { name: string; email: string }) => {
+    try {
+      const session = await googleAuthMutation.mutateAsync(payload);
+      setIsGoogleModalOpen(false);
+      const nextRoute = getSafeRedirectPath(searchParams.get('redirect'), session.user.role);
+      void navigate(nextRoute, { replace: true });
+    } catch {
+      // Displayed via activeError alert banner
+    }
+  };
 
   return (
     <main className="min-h-screen py-gutter-xl md:py-16 bg-light-surface flex flex-col justify-center">
@@ -134,15 +216,38 @@ export function AuthPage({ initialMode = 'login' }: AuthPageProps) {
             </p>
           </div>
 
-          {activeError && (
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            disabled={isSubmitting}
+            onClick={() => {
+              void handleGoogleButtonClick();
+            }}
+            className="w-full py-2.5"
+          >
+            <GoogleMark />
+            <span>Continue with Google</span>
+          </Button>
+
+          <div className="flex items-center gap-gutter-md">
+            <div className="flex-1 h-px bg-light-outline-variant/50" />
+            <span className="font-body text-body-sm text-light-on-surface-variant">
+              or continue with email
+            </span>
+            <div className="flex-1 h-px bg-light-outline-variant/50" />
+          </div>
+
+          {(activeError || googleNotice) && (
             <div
               role="alert"
               className="px-gutter-md py-3 rounded-md bg-light-error-container text-light-on-error-container font-label text-label-md"
             >
-              {getApiErrorMessage(
-                activeError,
-                'Authentication failed. Please verify your details.',
-              )}
+              {googleNotice ??
+                getApiErrorMessage(
+                  activeError,
+                  'Authentication failed. Please verify your details.',
+                )}
             </div>
           )}
 
@@ -277,6 +382,13 @@ export function AuthPage({ initialMode = 'login' }: AuthPageProps) {
           )}
         </div>
       </div>
+
+      <GoogleAuthModal
+        isOpen={isGoogleModalOpen}
+        isSubmitting={googleAuthMutation.isPending}
+        onClose={() => setIsGoogleModalOpen(false)}
+        onSelectAccount={handleDemoGoogleSelect}
+      />
     </main>
   );
 }
