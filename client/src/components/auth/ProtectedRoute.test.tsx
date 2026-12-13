@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useAuthStore } from '../../store/authStore';
@@ -87,12 +87,14 @@ describe('ProtectedRoute guards (RequireAuth and RequireRole)', () => {
     expect(screen.getByRole('heading', { name: /access denied/i })).toBeInTheDocument();
     expect(screen.queryByText('Admin Dashboard')).not.toBeInTheDocument();
 
-    useAuthStore.getState().setSession('admin-jwt', {
-      id: '2',
-      name: 'Admin',
-      email: 'admin@example.com',
-      role: 'ADMIN',
-      createdAt: '2026-12-01T00:00:00.000Z',
+    act(() => {
+      useAuthStore.getState().setSession('admin-jwt', {
+        id: '2',
+        name: 'Admin',
+        email: 'admin@example.com',
+        role: 'ADMIN',
+        createdAt: '2026-12-01T00:00:00.000Z',
+      });
     });
 
     rerender(

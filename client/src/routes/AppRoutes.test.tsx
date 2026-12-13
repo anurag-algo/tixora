@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as eventsApi from '../services/eventsApi';
@@ -93,23 +93,29 @@ describe('AppRoutes and MainLayout routing', () => {
     expect(
       await screen.findByRole('heading', { name: 'Prateek Kuhad Live in Mumbai' }),
     ).toBeInTheDocument();
+    cleanup();
 
-    useAuthStore.getState().setSession('user-jwt', {
-      id: '11111111-1111-1111-1111-111111111111',
-      name: 'Ananya Sharma',
-      email: 'ananya@example.com',
-      role: 'USER',
-      createdAt: '2026-12-01T00:00:00.000Z',
+    act(() => {
+      useAuthStore.getState().setSession('user-jwt', {
+        id: '11111111-1111-1111-1111-111111111111',
+        name: 'Ananya Sharma',
+        email: 'ananya@example.com',
+        role: 'USER',
+        createdAt: '2026-12-01T00:00:00.000Z',
+      });
     });
 
     renderWithRoute('/events/11111111-1111-1111-1111-111111111111/book');
     expect(screen.getByRole('heading', { name: /ticket booking/i })).toBeInTheDocument();
+    cleanup();
 
     renderWithRoute('/login');
     expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument();
+    cleanup();
 
     renderWithRoute('/my-bookings');
     expect(screen.getByRole('heading', { name: /my bookings/i })).toBeInTheDocument();
+    cleanup();
 
     renderWithRoute('/non-existent-path');
     expect(screen.getByRole('heading', { name: /page not found/i })).toBeInTheDocument();

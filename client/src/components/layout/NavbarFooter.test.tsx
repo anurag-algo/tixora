@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useAuthStore } from '../../store/authStore';
@@ -76,12 +76,14 @@ describe('Navbar and Footer shared layout components', () => {
     expect(screen.getAllByRole('link', { name: /ananya/i }).length).toBeGreaterThan(0);
     expect(screen.queryByRole('link', { name: 'Admin Console' })).not.toBeInTheDocument();
 
-    useAuthStore.getState().setSession('admin-jwt', {
-      id: '2',
-      name: 'Vikram Admin',
-      email: 'admin@example.com',
-      role: 'ADMIN',
-      createdAt: '2026-12-01T00:00:00.000Z',
+    act(() => {
+      useAuthStore.getState().setSession('admin-jwt', {
+        id: '2',
+        name: 'Vikram Admin',
+        email: 'admin@example.com',
+        role: 'ADMIN',
+        createdAt: '2026-12-01T00:00:00.000Z',
+      });
     });
 
     rerender(

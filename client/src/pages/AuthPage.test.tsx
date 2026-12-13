@@ -57,7 +57,9 @@ describe('AuthPage (/login and /register)', () => {
     expect(screen.getByRole('button', { name: /hide password/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: /create account/i }));
-    expect(screen.getByRole('heading', { name: /create your tixora account/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /create your tixora account/i }),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText(/full name/i)).toBeInTheDocument();
     expect(screen.queryByLabelText(/role/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/google/i)).not.toBeInTheDocument();
@@ -71,9 +73,7 @@ describe('AuthPage (/login and /register)', () => {
     fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'weak' } });
     fireEvent.click(screen.getByRole('button', { name: /create account/i }));
 
-    expect(
-      await screen.findByText(/full name must be at least 2 characters/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/full name must be at least 2 characters/i)).toBeInTheDocument();
     expect(screen.getByText(/enter a valid email address/i)).toBeInTheDocument();
     expect(screen.getByText(/password must be at least 8 characters/i)).toBeInTheDocument();
   });
