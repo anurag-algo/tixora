@@ -1,12 +1,13 @@
 import type { Server } from 'node:http';
 import { app } from './app.js';
 import { env } from './config/env.js';
+import { logger, serializeSafeError } from './lib/logger.js';
 import { disconnectPrisma } from './lib/prisma.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 const server: Server = app.listen(env.PORT, '0.0.0.0', () => {
-  console.info(`Tixora server listening on 0.0.0.0:${env.PORT} (${env.NODE_ENV})`);
+  logger.info({ port: env.PORT, host: '0.0.0.0', env: env.NODE_ENV }, 'Tixora server listening');
 });
 
 let isShuttingDown = false;
@@ -17,10 +18,10 @@ function shutdown(signal: string): void {
   }
   isShuttingDown = true;
 
-  console.info(`Received ${signal}. Starting graceful shutdown...`);
+  logger.info({ signal }, 'Starting graceful shutdown');
 
   const forceExitTimer = setTimeout(() => {
-    console.error('Graceful shutdown timed out; forcing exit.');
+    logger.error('Graceful shutdown timed out; forcing exit.');
     process.exit(1);
   }, SHUTDOWN_TIMEOUT_MS);
   forceExitTimer.unref();
@@ -30,14 +31,17 @@ function shutdown(signal: string): void {
       try {
         await disconnectPrisma();
       } catch (disconnectError) {
-        console.error('Error disconnecting Prisma:', disconnectError);
+        logger.error(
+          { err: serializeSafeError(disconnectError) },
+          'Error disconnecting Prisma during shutdown',
+        );
       } finally {
         clearTimeout(forceExitTimer);
         if (err) {
-          console.error('Error closing HTTP server:', err);
+          logger.error({ err: serializeSafeError(err) }, 'Error closing HTTP server');
           process.exit(1);
         }
-        console.info('HTTP server closed cleanly.');
+        logger.info('HTTP server closed cleanly.');
         process.exit(0);
       }
     })();

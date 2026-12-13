@@ -79,7 +79,7 @@ describe('HomePage discovery and Stitch layout', () => {
       },
     );
 
-    vi.spyOn(eventsApi, 'fetchPublishedEvents').mockReturnValue(pendingPromise);
+    const fetchSpy = vi.spyOn(eventsApi, 'fetchPublishedEvents').mockReturnValue(pendingPromise);
 
     renderHomePage();
 
@@ -98,8 +98,17 @@ describe('HomePage discovery and Stitch layout', () => {
     });
 
     expect(await screen.findAllByText('Prateek Kuhad Live in Mumbai')).not.toHaveLength(0);
+    expect(fetchSpy).toHaveBeenCalledWith({
+      page: 1,
+      limit: 6,
+      sortBy: 'eventDateTime',
+      sortOrder: 'asc',
+    });
+    expect(screen.getAllByText('NSCI Dome · Mumbai').length).toBeGreaterThan(0);
     expect(screen.getAllByText('From ₹2,499').length).toBeGreaterThan(0);
     expect(screen.getAllByText('From ₹4,999').length).toBeGreaterThan(0);
+    const ticketLinks = screen.getAllByRole('link', { name: /get tickets/i });
+    expect(ticketLinks[0]).toHaveAttribute('href', `/events/${MOCK_LIVE_EVENTS[0]!.id}`);
     expect(screen.queryByText(/unsupported|wallet|transfer/i)).not.toBeInTheDocument();
   });
 

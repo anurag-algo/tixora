@@ -8,6 +8,7 @@ export interface PrismaErrorMappingOptions {
 
 /**
  * Translate Prisma client errors into safe AppError instances without exposing DB internals.
+ * Preserves the raw exception on `AppError.cause` for structured server-side logging.
  */
 export function mapPrismaError(
   error: unknown,
@@ -22,7 +23,14 @@ export function mapPrismaError(
       );
     }
 
-    return new AppError('Database operation failed', 500, 'DATABASE_ERROR', undefined, false);
+    return new AppError(
+      'Database operation failed',
+      500,
+      'DATABASE_ERROR',
+      undefined,
+      false,
+      error,
+    );
   }
 
   if (
@@ -30,7 +38,7 @@ export function mapPrismaError(
     error instanceof Prisma.PrismaClientInitializationError ||
     error instanceof Prisma.PrismaClientRustPanicError
   ) {
-    return new AppError('Database service error', 500, 'DATABASE_ERROR', undefined, false);
+    return new AppError('Database service error', 500, 'DATABASE_ERROR', undefined, false, error);
   }
 
   return null;

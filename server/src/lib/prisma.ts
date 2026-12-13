@@ -2,6 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@prisma/client';
 import pg from 'pg';
 import { env } from '../config/env.js';
+import { logger, serializeSafeError } from './logger.js';
 
 function resolveConnectionString(): string {
   if (env.NODE_ENV === 'test') {
@@ -18,6 +19,27 @@ function resolveConnectionString(): string {
   return env.DATABASE_URL;
 }
 
+function getSafeConnectionTarget(connectionString: string): {
+  postgresHost: string;
+  postgresDatabase: string;
+  isPooledHost: boolean;
+} {
+  try {
+    const parsed = new URL(connectionString);
+    return {
+      postgresHost: parsed.hostname || 'unknown',
+      postgresDatabase: parsed.pathname.replace(/^\/+/, '') || 'unknown',
+      isPooledHost: parsed.hostname.includes('-pooler'),
+    };
+  } catch {
+    return {
+      postgresHost: 'invalid-url',
+      postgresDatabase: 'unknown',
+      isPooledHost: false,
+    };
+  }
+}
+
 const connectionString = resolveConnectionString();
 const pool = new pg.Pool({
   connectionString,
@@ -26,9 +48,13 @@ const pool = new pg.Pool({
   connectionTimeoutMillis: 10_000,
 });
 
+if (env.NODE_ENV !== 'test') {
+  logger.info(getSafeConnectionTarget(connectionString), 'Configured PostgreSQL runtime pool');
+}
+
 pool.on('error', (poolError) => {
   if (env.NODE_ENV !== 'test') {
-    console.error('PostgreSQL pool error:', poolError.message);
+    logger.error({ err: serializeSafeError(poolError) }, 'PostgreSQL pool error');
   }
 });
 

@@ -214,4 +214,32 @@ describe('GET /api/v1/events', () => {
     expect(response.status).toBe(400);
     expect(response.body.error?.code).toBe('VALIDATION_ERROR');
   });
+
+  it('supports the exact homepage discovery query (page=1&limit=6&sortBy=eventDateTime&sortOrder=asc) and emits X-Request-Id', async () => {
+    const admin = await createAdminUser();
+    const earlier = await seedEvent(admin.id, {
+      code: 'EVT-HOME-1',
+      name: 'Earlier Concert',
+      eventDateTime: offsetDate(2),
+      ticketPricePaise: 149900n,
+    });
+    const later = await seedEvent(admin.id, {
+      code: 'EVT-HOME-2',
+      name: 'Later Concert',
+      eventDateTime: offsetDate(5),
+      ticketPricePaise: 299900n,
+    });
+
+    const response = await request(app).get(
+      `${EVENTS_ENDPOINT}?page=1&limit=6&sortBy=eventDateTime&sortOrder=asc`,
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers['x-request-id']).toBeTruthy();
+    expect(response.body.data.events.map((e: { id: string }) => e.id)).toEqual([
+      earlier.id,
+      later.id,
+    ]);
+    expect(response.body.data.pagination.limit).toBe(6);
+  });
 });

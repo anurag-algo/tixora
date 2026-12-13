@@ -3,6 +3,7 @@ export class AppError extends Error {
   public readonly code: string;
   public readonly isOperational: boolean;
   public readonly details?: unknown;
+  public override readonly cause?: unknown;
 
   constructor(
     message: string,
@@ -10,6 +11,7 @@ export class AppError extends Error {
     code = 'INTERNAL_ERROR',
     details?: unknown,
     isOperational = true,
+    cause?: unknown,
   ) {
     super(message);
     this.name = 'AppError';
@@ -17,6 +19,7 @@ export class AppError extends Error {
     this.code = code;
     this.isOperational = isOperational;
     this.details = details;
+    this.cause = cause;
     Object.setPrototypeOf(this, new.target.prototype);
   }
 }
