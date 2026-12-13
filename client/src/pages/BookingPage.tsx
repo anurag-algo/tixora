@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ErrorState } from '../components/feedback/StateFeedback';
 import { PageContainer } from '../components/layout/PageContainer';
-import { Button, ButtonLink } from '../components/ui/Button';
+import { ButtonLink } from '../components/ui/Button';
+import { BookingStepper } from '../features/bookings/BookingStepper';
+import { BookingSummarySidebar } from '../features/bookings/BookingSummarySidebar';
 import {
   bookingTicketCountSchema,
   MAX_BOOKING_TICKETS,
@@ -15,9 +17,8 @@ import { useCreateBooking } from '../hooks/useBookings';
 import { useEventDetails } from '../hooks/usePublicEvents';
 import { useAuthStore } from '../store/authStore';
 import { getApiErrorMessage, isNotFoundOrInvalidIdError } from '../utils/apiError';
-import { formatInrFromPaise, multiplyPaise } from '../utils/currency';
-import { formatEventCardDateTime } from '../utils/date';
-import { getEventCoverMedia } from '../utils/eventMedia';
+
+const BOOKING_FORM_ID = 'booking-confirm-form';
 
 function generateIdempotencyKey(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -66,13 +67,11 @@ export function BookingPage() {
   }
 
   const availability = getEventBookingAvailability(event);
-  const coverMedia = getEventCoverMedia(event.category);
   const parsedNumeric = Number(quantityInput);
   const previewQuantity =
     Number.isInteger(parsedNumeric) && parsedNumeric >= 1 && parsedNumeric <= MAX_BOOKING_TICKETS
       ? parsedNumeric
       : 0;
-  const totalPaise = multiplyPaise(event.ticketPrice, previewQuantity);
 
   const updateQuantity = (nextRaw: string) => {
     setQuantityInput(nextRaw);
@@ -113,29 +112,7 @@ export function BookingPage() {
   return (
     <section className="py-gutter-xl md:py-12 bg-light-surface">
       <PageContainer className="max-w-6xl">
-        {/* Step Indicator */}
-        <div className="flex items-center justify-between max-w-md mb-gutter-xl">
-          <div className="flex items-center gap-gutter-xs text-light-primary font-label text-label-md">
-            <span className="w-6 h-6 rounded-full bg-light-secondary-container text-light-primary flex items-center justify-center tabular-nums">
-              1
-            </span>
-            <span>Tickets</span>
-          </div>
-          <div className="flex-1 h-px bg-light-outline-variant mx-3" />
-          <div className="flex items-center gap-gutter-xs text-light-on-surface font-label text-label-md">
-            <span className="w-6 h-6 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center tabular-nums">
-              2
-            </span>
-            <span>Confirm</span>
-          </div>
-          <div className="flex-1 h-px bg-light-outline-variant mx-3" />
-          <div className="flex items-center gap-gutter-xs text-light-on-surface-variant font-label text-label-md">
-            <span className="w-6 h-6 rounded-full bg-light-surface-container-high text-light-on-surface-variant flex items-center justify-center tabular-nums">
-              3
-            </span>
-            <span>Confirmed</span>
-          </div>
-        </div>
+        <BookingStepper />
 
         {!availability.isBookable ? (
           <div className="max-w-xl rounded-xl bg-light-surface-container-lowest border border-light-outline-variant/60 p-gutter-xl shadow-sm flex flex-col gap-gutter-md">
@@ -156,9 +133,8 @@ export function BookingPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
-            {/* Left Column: Reservation & V1 Confirmation Notice */}
             <form
-              id="booking-confirm-form"
+              id={BOOKING_FORM_ID}
               onSubmit={handleConfirmBooking}
               noValidate
               className="lg:col-span-7 flex flex-col gap-gutter-lg"
@@ -284,81 +260,12 @@ export function BookingPage() {
               )}
             </form>
 
-            {/* Right Column: Sticky Order Summary */}
-            <aside className="lg:col-span-5 lg:sticky lg:top-28">
-              <div className="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-lg p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-lg">
-                <h2 className="font-headline text-headline-sm text-light-on-surface">
-                  Booking summary
-                </h2>
-
-                <div className="flex items-center gap-gutter-md pb-gutter-md border-b border-light-outline-variant/40">
-                  <img
-                    src={coverMedia.url}
-                    alt={coverMedia.alt}
-                    className="w-20 h-20 rounded-md object-cover shrink-0"
-                  />
-                  <div className="min-w-0">
-                    <p className="font-label text-label-sm text-accent uppercase tabular-nums">
-                      {formatEventCardDateTime(event.eventDateTime)}
-                    </p>
-                    <p className="font-title text-title-md text-light-on-surface truncate">
-                      {event.name}
-                    </p>
-                    <p className="font-body text-body-sm text-light-on-surface-variant truncate">
-                      {event.venue}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-gutter-sm font-body text-body-md">
-                  <div className="flex items-center justify-between text-light-on-surface">
-                    <span>{previewQuantity} × Standard Admission</span>
-                    <span className="tabular-nums">{formatInrFromPaise(event.ticketPrice)}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-light-on-surface-variant">
-                    <span>Confirmation mode</span>
-                    <span className="text-success font-label text-label-md">System Reserved</span>
-                  </div>
-                </div>
-
-                <div className="pt-gutter-md border-t border-light-outline-variant/50 flex items-center justify-between">
-                  <span className="font-title text-title-lg text-light-on-surface">
-                    Total booking value
-                  </span>
-                  <span
-                    data-testid="booking-total-price"
-                    className="font-headline text-headline-md text-light-primary tabular-nums"
-                  >
-                    {formatInrFromPaise(totalPaise, { freeLabel: false })}
-                  </span>
-                </div>
-
-                <Button
-                  type="submit"
-                  form="booking-confirm-form"
-                  variant="primary"
-                  size="lg"
-                  disabled={createBookingMutation.isPending}
-                  className="w-full py-3.5"
-                >
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    confirmation_number
-                  </span>
-                  <span>
-                    {createBookingMutation.isPending
-                      ? 'Confirming reservation...'
-                      : 'Confirm Booking'}
-                  </span>
-                </Button>
-
-                <Link
-                  to={`/events/${event.id}`}
-                  className="text-center font-label text-label-md text-light-primary hover:underline"
-                >
-                  ← Back to event details
-                </Link>
-              </div>
-            </aside>
+            <BookingSummarySidebar
+              event={event}
+              quantity={previewQuantity}
+              isSubmitting={createBookingMutation.isPending}
+              formId={BOOKING_FORM_ID}
+            />
           </div>
         )}
       </PageContainer>
