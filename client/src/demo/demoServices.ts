@@ -104,6 +104,28 @@ function toBookingEventSummary(event: DemoEventRecord): BookingEventSummary {
   };
 }
 
+function toAdminReportBookingItem(booking: DemoBookingRecord, customer: DemoUserRecord) {
+  return {
+    id: booking.id,
+    bookingReference: booking.bookingReference,
+    eventId: booking.eventId,
+    userId: booking.userId,
+    ticketCount: booking.ticketCount,
+    unitPrice: booking.unitPricePaise,
+    totalPrice: booking.totalPricePaise,
+    status: booking.status,
+    cancelledAt: booking.cancelledAt,
+    createdAt: booking.createdAt,
+    updatedAt: booking.updatedAt,
+    customer: {
+      id: customer.id,
+      name: customer.name,
+      email: customer.email,
+      role: customer.role,
+    },
+  };
+}
+
 function toBookingDetails(booking: DemoBookingRecord, event: DemoEventRecord): BookingDetails {
   return {
     id: booking.id,
@@ -811,23 +833,7 @@ export const demoAdminService: AdminServiceAdapter = {
         }
 
         return {
-          id: booking.id,
-          bookingReference: booking.bookingReference,
-          eventId: booking.eventId,
-          userId: booking.userId,
-          ticketCount: booking.ticketCount,
-          unitPrice: booking.unitPricePaise,
-          totalPrice: booking.totalPricePaise,
-          status: booking.status,
-          cancelledAt: booking.cancelledAt,
-          createdAt: booking.createdAt,
-          updatedAt: booking.updatedAt,
-          customer: {
-            id: customer.id,
-            name: customer.name,
-            email: customer.email,
-            role: customer.role,
-          },
+          ...toAdminReportBookingItem(booking, customer),
           event: toBookingEventSummary(event),
         };
       })
@@ -870,29 +876,7 @@ export const demoAdminService: AdminServiceAdapter = {
     const bookings = slice
       .map((booking) => {
         const customer = state.users.find((u) => u.id === booking.userId);
-        if (!customer) {
-          return null;
-        }
-
-        return {
-          id: booking.id,
-          bookingReference: booking.bookingReference,
-          eventId: booking.eventId,
-          userId: booking.userId,
-          ticketCount: booking.ticketCount,
-          unitPrice: booking.unitPricePaise,
-          totalPrice: booking.totalPricePaise,
-          status: booking.status,
-          cancelledAt: booking.cancelledAt,
-          createdAt: booking.createdAt,
-          updatedAt: booking.updatedAt,
-          customer: {
-            id: customer.id,
-            name: customer.name,
-            email: customer.email,
-            role: customer.role,
-          },
-        };
+        return customer ? toAdminReportBookingItem(booking, customer) : null;
       })
       .filter((item): item is NonNullable<typeof item> => item !== null);
 

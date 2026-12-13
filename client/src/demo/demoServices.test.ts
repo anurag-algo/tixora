@@ -202,6 +202,18 @@ describe('Standalone Demo Mode (VITE_DEMO_MODE)', () => {
     expect(dashboard.events.total).toBeGreaterThanOrEqual(8);
     expect(BigInt(dashboard.bookingValue.totalPaise)).toBeGreaterThan(0n);
 
+    // Search filter + price sorting checks
+    const searchMumbai = await demoEventsService.searchPublished({
+      q: 'Mumbai',
+      category: 'Concerts',
+      minPrice: '100000',
+      maxPrice: '400000',
+      sortBy: 'ticketPrice',
+      sortOrder: 'asc',
+    });
+    expect(searchMumbai.events.length).toBeGreaterThanOrEqual(1);
+    expect(searchMumbai.events.every((e) => e.category === 'Concerts')).toBe(true);
+
     // Resetting demo state restores clean seed dataset
     resetDemoState();
     const afterReset = loadDemoState();
