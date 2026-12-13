@@ -7,7 +7,7 @@ import {
   getEventsService,
 } from '../services/serviceRegistry';
 import { useAuthStore } from '../store/authStore';
-import { ApiClientError } from '../utils/apiError';
+import { getApiErrorCode, getApiErrorStatus } from '../utils/apiError';
 import { DEMO_ADMIN_CREDENTIALS, DEMO_USER_CREDENTIALS } from './demoSeedData';
 import {
   demoAdminService,
@@ -87,7 +87,12 @@ describe('Standalone Demo Mode (VITE_DEMO_MODE)', () => {
         email: 'rohan.kapoor@example.com',
         password: 'StrongPassword@1',
       }),
-    ).rejects.toMatchObject({ status: 409, code: 'EMAIL_ALREADY_EXISTS' });
+    ).rejects.toMatchObject({
+      response: {
+        status: 409,
+        data: { error: { code: 'EMAIL_ALREADY_EXISTS' } },
+      },
+    });
 
     const session = await demoAuthService.login(DEMO_USER_CREDENTIALS);
     useAuthStore.getState().setSession(session.accessToken, session.user);
@@ -99,7 +104,12 @@ describe('Standalone Demo Mode (VITE_DEMO_MODE)', () => {
     expect(refreshed.user.email).toBe(DEMO_USER_CREDENTIALS.email);
 
     await demoAuthService.logout();
-    await expect(demoAuthService.refresh()).rejects.toBeInstanceOf(ApiClientError);
+    try {
+      await demoAuthService.refresh();
+      expect.unreachable('Expected refresh to reject after logout');
+    } catch (err) {
+      expect(getApiErrorStatus(err)).toBe(401);
+    }
   });
 
   it('enforces booking quantity limits, idempotency, inventory updates, persistence, and cancellation rules', async () => {
@@ -111,10 +121,10 @@ describe('Standalone Demo Mode (VITE_DEMO_MODE)', () => {
     const initialSeats = targetEvent.availableSeats;
 
     await expect(demoBookingsService.createBooking(targetEvent.id, 0)).rejects.toMatchObject({
-      status: 400,
+      response: { status: 400 },
     });
     await expect(demoBookingsService.createBooking(targetEvent.id, 11)).rejects.toMatchObject({
-      status: 400,
+      response: { status: 400 },
     });
 
     const idempotencyKey = 'demo-idem-key-1';
@@ -131,8 +141,10 @@ describe('Standalone Demo Mode (VITE_DEMO_MODE)', () => {
     await expect(
       demoBookingsService.createBooking(targetEvent.id, 4, idempotencyKey),
     ).rejects.toMatchObject({
-      status: 409,
-      code: 'IDEMPOTENCY_KEY_CONFLICT',
+      response: {
+        status: 409,
+        data: { error: { code: 'IDEMPOTENCY_KEY_CONFLICT' } },
+      },
     });
 
     const afterBookEvent = await demoEventsService.getPublishedById(targetEvent.id);
@@ -146,9 +158,13 @@ describe('Standalone Demo Mode (VITE_DEMO_MODE)', () => {
     const afterCancelEvent = await demoEventsService.getPublishedById(targetEvent.id);
     expect(afterCancelEvent.availableSeats).toBe(initialSeats);
 
-    await expect(demoBookingsService.cancelBooking(created.id)).rejects.toMatchObject({
-      status: 409,
-    });
+    try {
+      await demoBookingsService.cancelBooking(created.id);
+      expect.unreachable('Expected duplicate cancellation to reject');
+    } catch (err) {
+      expect(getApiErrorStatus(err)).toBe(409);
+      expect(getApiErrorCode(err)).toBe('BOOKING_ALREADY_CANCELLED');
+    }
   });
 
   it('enforces ADMIN-only authorization and event/capacity/dashboard invariants', async () => {
@@ -156,7 +172,7 @@ describe('Standalone Demo Mode (VITE_DEMO_MODE)', () => {
     useAuthStore.getState().setSession(userSession.accessToken, userSession.user);
 
     await expect(demoAdminService.getDashboard()).rejects.toMatchObject({
-      status: 403,
+      response: { status: 403 },
     });
 
     const adminSession = await demoAuthService.login(DEMO_ADMIN_CREDENTIALS);

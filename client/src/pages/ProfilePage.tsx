@@ -1,8 +1,10 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageContainer } from '../components/layout/PageContainer';
 import { Button, ButtonLink } from '../components/ui/Button';
 import { isDemoModeEnabled } from '../config/env';
+import { resetDemoState } from '../demo/demoStorage';
 import { useAuthActions } from '../hooks/useAuthSession';
 import { useAuthStore } from '../store/authStore';
 import { getApiErrorMessage } from '../utils/apiError';
@@ -11,6 +13,7 @@ import { formatEventSpotlightDate } from '../utils/date';
 export function ProfilePage() {
   const user = useAuthStore((state) => state.user);
   const { logoutMutation, logoutAllMutation } = useAuthActions();
+  const queryClient = useQueryClient();
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const navigate = useNavigate();
 
@@ -107,6 +110,20 @@ export function ProfilePage() {
             </div>
 
             <div className="flex flex-wrap gap-gutter-sm">
+              {isDemoModeEnabled() && (
+                <Button
+                  variant="outline"
+                  size="md"
+                  onClick={() => {
+                    resetDemoState();
+                    useAuthStore.getState().clearSession();
+                    queryClient.clear();
+                    void navigate('/login', { replace: true });
+                  }}
+                >
+                  Reset Demo Data
+                </Button>
+              )}
               <Button
                 variant="outline"
                 size="md"

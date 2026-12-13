@@ -5,6 +5,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { Button } from '../components/ui/Button';
 import { isDemoModeEnabled } from '../config/env';
+import { DEMO_ADMIN_CREDENTIALS, DEMO_USER_CREDENTIALS } from '../demo/demoSeedData';
 import { AuthPasswordField, AuthTextField } from '../features/auth/AuthFormFields';
 import {
   loginFormSchema,
@@ -220,18 +221,52 @@ export function AuthPage({ initialMode = 'login' }: AuthPageProps) {
           )}
 
           {isDemoModeEnabled() && isLogin && (
-            <div className="rounded-lg bg-light-secondary-container/60 border border-light-outline-variant/60 p-gutter-md flex flex-col gap-gutter-xs">
+            <div className="rounded-lg bg-light-secondary-container/60 border border-light-outline-variant/60 p-gutter-md flex flex-col gap-gutter-sm">
               <p className="font-label text-label-md text-light-on-secondary-container">
                 Demo Mode Accounts (Local Storage)
               </p>
-              <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
-                Customer: <span className="font-mono">ananya.sharma@tixora.demo</span> /{' '}
-                <span className="font-mono">Customer@123</span>
-              </p>
-              <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
-                Admin: <span className="font-mono">admin@tixora.demo</span> /{' '}
-                <span className="font-mono">Admin@123</span>
-              </p>
+              <div className="flex flex-col gap-1 font-body text-body-sm text-light-on-surface-variant tabular-nums">
+                <p>
+                  Customer: <span className="font-mono">{DEMO_USER_CREDENTIALS.email}</span> /{' '}
+                  <span className="font-mono">{DEMO_USER_CREDENTIALS.password}</span>
+                </p>
+                <p>
+                  Admin: <span className="font-mono">{DEMO_ADMIN_CREDENTIALS.email}</span> /{' '}
+                  <span className="font-mono">{DEMO_ADMIN_CREDENTIALS.password}</span>
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-gutter-xs pt-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    loginForm.setValue('email', DEMO_USER_CREDENTIALS.email, {
+                      shouldValidate: true,
+                    });
+                    loginForm.setValue('password', DEMO_USER_CREDENTIALS.password, {
+                      shouldValidate: true,
+                    });
+                  }}
+                >
+                  Use Demo Customer
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    loginForm.setValue('email', DEMO_ADMIN_CREDENTIALS.email, {
+                      shouldValidate: true,
+                    });
+                    loginForm.setValue('password', DEMO_ADMIN_CREDENTIALS.password, {
+                      shouldValidate: true,
+                    });
+                  }}
+                >
+                  Use Demo Admin
+                </Button>
+              </div>
             </div>
           )}
         </div>

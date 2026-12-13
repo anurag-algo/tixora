@@ -2,6 +2,13 @@ import * as adminApi from './adminApi';
 import * as authApi from './authApi';
 import * as bookingsApi from './bookingsApi';
 import * as eventsApi from './eventsApi';
+import { isDemoModeEnabled } from '../config/env';
+import {
+  demoAdminService,
+  demoAuthService,
+  demoBookingsService,
+  demoEventsService,
+} from '../demo/demoServices';
 import type {
   AdminBookingsQueryParams,
   AdminDashboardMetrics,
@@ -109,17 +116,17 @@ const productionAdminService: AdminServiceAdapter = {
 };
 
 export function getAuthService(): AuthServiceAdapter {
-  return productionAuthService;
+  return isDemoModeEnabled() ? demoAuthService : productionAuthService;
 }
 
 export function getEventsService(): EventsServiceAdapter {
-  return productionEventsService;
+  return isDemoModeEnabled() ? demoEventsService : productionEventsService;
 }
 
 export function getBookingsService(): BookingsServiceAdapter {
-  return productionBookingsService;
+  return isDemoModeEnabled() ? demoBookingsService : productionBookingsService;
 }
 
 export function getAdminService(): AdminServiceAdapter {
-  return productionAdminService;
+  return isDemoModeEnabled() ? demoAdminService : productionAdminService;
 }
