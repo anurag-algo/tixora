@@ -1,6 +1,6 @@
+import { Suspense, lazy, type ReactNode } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { RequireAuth, RequireRole } from '../components/auth/ProtectedRoute';
-import { AdminLayout } from '../layouts/AdminLayout';
 import { MainLayout } from '../layouts/MainLayout';
 import { AuthPage } from '../pages/AuthPage';
 import { BookingConfirmationPage } from '../pages/BookingConfirmationPage';
@@ -12,10 +12,43 @@ import { HomePage } from '../pages/HomePage';
 import { MyBookingsPage } from '../pages/MyBookingsPage';
 import { PlaceholderPage } from '../pages/PlaceholderPage';
 import { ProfilePage } from '../pages/ProfilePage';
-import { AdminBookingsPage } from '../pages/admin/AdminBookingsPage';
-import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
-import { AdminEventReportPage } from '../pages/admin/AdminEventReportPage';
-import { AdminEventsPage } from '../pages/admin/AdminEventsPage';
+
+const AdminLayout = lazy(() =>
+  import('../layouts/AdminLayout').then((m) => ({ default: m.AdminLayout })),
+);
+const AdminDashboardPage = lazy(() =>
+  import('../pages/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })),
+);
+const AdminEventsPage = lazy(() =>
+  import('../pages/admin/AdminEventsPage').then((m) => ({ default: m.AdminEventsPage })),
+);
+const AdminEventReportPage = lazy(() =>
+  import('../pages/admin/AdminEventReportPage').then((m) => ({
+    default: m.AdminEventReportPage,
+  })),
+);
+const AdminBookingsPage = lazy(() =>
+  import('../pages/admin/AdminBookingsPage').then((m) => ({ default: m.AdminBookingsPage })),
+);
+
+function RouteSuspense({ children }: { children: ReactNode }) {
+  return (
+    <Suspense
+      fallback={
+        <div
+          role="status"
+          aria-busy="true"
+          aria-label="Loading section"
+          className="max-w-7xl mx-auto px-gutter-md sm:px-gutter-lg lg:px-gutter-xl py-gutter-xl"
+        >
+          <div className="h-48 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant/60 animate-pulse" />
+        </div>
+      }
+    >
+      {children}
+    </Suspense>
+  );
+}
 
 export function AppRoutes() {
   return (
@@ -73,7 +106,9 @@ export function AppRoutes() {
           element={
             <RequireAuth>
               <RequireRole allowedRoles={['ADMIN']}>
-                <AdminLayout />
+                <RouteSuspense>
+                  <AdminLayout />
+                </RouteSuspense>
               </RequireRole>
             </RequireAuth>
           }

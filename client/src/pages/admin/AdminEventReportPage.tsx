@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { EmptyState, ErrorState } from '../../components/feedback/StateFeedback';
 import { ButtonLink } from '../../components/ui/Button';
 import { PaginationControls } from '../../components/ui/PaginationControls';
+import { AdminStatusBadge } from '../../features/admin/AdminStatusBadge';
 import { useAdminEventBookingReport } from '../../hooks/useAdmin';
 import type { BookingStatus } from '../../types/booking';
 import { getApiErrorMessage, isNotFoundOrInvalidIdError } from '../../utils/apiError';
@@ -150,15 +151,7 @@ export function AdminEventReportPage() {
               >
                 <div className="flex flex-col gap-gutter-xs">
                   <div className="flex flex-wrap items-center gap-gutter-sm">
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full font-label text-label-sm ${
-                        booking.status === 'CONFIRMED'
-                          ? 'bg-success text-on-success'
-                          : 'bg-light-error-container text-light-on-error-container'
-                      }`}
-                    >
-                      {booking.status}
-                    </span>
+                    <AdminStatusBadge status={booking.status} />
                     <span className="font-mono text-mono-md text-light-primary tabular-nums">
                       {booking.bookingReference}
                     </span>

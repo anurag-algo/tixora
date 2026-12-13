@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { EmptyState, ErrorState } from '../../components/feedback/StateFeedback';
 import { Button, ButtonLink } from '../../components/ui/Button';
 import { PaginationControls } from '../../components/ui/PaginationControls';
+import { AdminStatusBadge } from '../../features/admin/AdminStatusBadge';
 import { useAdminBookings } from '../../hooks/useAdmin';
 import type { AdminBookingsQueryParams } from '../../types/admin';
 import type { BookingStatus } from '../../types/booking';
@@ -195,15 +196,7 @@ export function AdminBookingsPage() {
               >
                 <div className="flex flex-col gap-gutter-xs">
                   <div className="flex flex-wrap items-center gap-gutter-sm">
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full font-label text-label-sm ${
-                        booking.status === 'CONFIRMED'
-                          ? 'bg-success text-on-success'
-                          : 'bg-light-error-container text-light-on-error-container'
-                      }`}
-                    >
-                      {booking.status}
-                    </span>
+                    <AdminStatusBadge status={booking.status} />
                     <span className="font-mono text-mono-md text-light-primary tabular-nums">
                       {booking.bookingReference}
                     </span>
