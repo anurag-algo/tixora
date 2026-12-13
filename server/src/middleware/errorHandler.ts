@@ -47,7 +47,15 @@ export function errorHandler(
         : 'Internal server error';
 
   if (env.NODE_ENV !== 'test') {
-    console.error('Unhandled error:', normalizedError);
+    if (env.NODE_ENV === 'production') {
+      const errorSummary =
+        normalizedError instanceof Error
+          ? `${normalizedError.name}: ${normalizedError.message}`
+          : 'Unknown internal error';
+      console.error('Unhandled error:', errorSummary);
+    } else {
+      console.error('Unhandled error:', normalizedError);
+    }
   }
 
   res.status(500).json({

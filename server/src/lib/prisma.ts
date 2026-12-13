@@ -19,7 +19,19 @@ function resolveConnectionString(): string {
 }
 
 const connectionString = resolveConnectionString();
-const pool = new pg.Pool({ connectionString });
+const pool = new pg.Pool({
+  connectionString,
+  max: 10,
+  idleTimeoutMillis: 20_000,
+  connectionTimeoutMillis: 10_000,
+});
+
+pool.on('error', (poolError) => {
+  if (env.NODE_ENV !== 'test') {
+    console.error('PostgreSQL pool error:', poolError.message);
+  }
+});
+
 const adapter = new PrismaPg(pool);
 
 export const prisma = new PrismaClient({ adapter });

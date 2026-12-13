@@ -30,7 +30,7 @@ export function getRefreshCookieBaseOptions(): CookieOptions {
   return {
     httpOnly: true,
     secure: env.NODE_ENV === 'production',
-    sameSite: 'strict',
+    sameSite: env.REFRESH_COOKIE_SAME_SITE,
     path: REFRESH_COOKIE_PATH,
   };
 }

@@ -5,8 +5,8 @@ import { disconnectPrisma } from './lib/prisma.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
-const server: Server = app.listen(env.PORT, () => {
-  console.info(`Tixora server listening on port ${env.PORT} (${env.NODE_ENV})`);
+const server: Server = app.listen(env.PORT, '0.0.0.0', () => {
+  console.info(`Tixora server listening on 0.0.0.0:${env.PORT} (${env.NODE_ENV})`);
 });
 
 let isShuttingDown = false;
