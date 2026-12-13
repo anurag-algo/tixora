@@ -259,46 +259,20 @@ export function HomePage() {
       {/* Trending & Upcoming Events Section */}
       <section id="trending" className="bg-light-surface-container-low py-section">
         <PageContainer>
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-lg mb-gutter-xl">
-            <div>
-              <h2 className="font-display text-display-md-mobile md:text-display-md text-light-on-surface text-balance">
-                Trending &amp; upcoming
-              </h2>
-              <p className="font-body text-body-md text-light-on-surface-variant mt-1">
-                {filtersApplied
-                  ? 'Showing live published events matching your search & filters.'
-                  : 'Real-time picks gaining momentum across India.'}
-              </p>
-            </div>
-
-            <div className="flex flex-col sm:flex-row sm:items-center gap-gutter-md">
-              <div
-                id="trending-filters"
-                className="flex flex-wrap items-center gap-gutter-sm"
-                role="group"
-                aria-label="Filter upcoming events by category"
-              >
-                {FILTER_CHIPS.map((chip) => {
-                  const isActive = appliedFilters.category === chip.id;
-                  return (
-                    <button
-                      key={chip.id}
-                      type="button"
-                      aria-pressed={isActive}
-                      onClick={() => handleSelectCategory(chip.id)}
-                      className={
-                        isActive
-                          ? 'inline-flex items-center px-gutter-md py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-md transition-colors duration-state-change cursor-pointer'
-                          : 'inline-flex items-center px-gutter-md py-2 rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant font-label text-label-md hover:bg-light-secondary-container hover:text-light-on-secondary-container transition-colors duration-state-change cursor-pointer'
-                      }
-                    >
-                      {chip.label}
-                    </button>
-                  );
-                })}
+          <div className="flex flex-col gap-gutter-lg mb-gutter-xl">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md">
+              <div>
+                <h2 className="font-display text-display-md-mobile md:text-display-md text-light-on-surface text-balance">
+                  Trending &amp; upcoming
+                </h2>
+                <p className="font-body text-body-md text-light-on-surface-variant mt-1">
+                  {filtersApplied
+                    ? 'Showing live published events matching your search & filters.'
+                    : 'Real-time picks gaining momentum across India.'}
+                </p>
               </div>
 
-              <div className="flex items-center gap-gutter-xs shrink-0">
+              <div className="flex items-center gap-gutter-sm self-start sm:self-end shrink-0">
                 <label
                   htmlFor="discovery-sort-select"
                   className="font-label text-label-md text-light-on-surface-variant"
@@ -309,7 +283,7 @@ export function HomePage() {
                   id="discovery-sort-select"
                   value={`${appliedFilters.sortBy}:${appliedFilters.sortOrder}`}
                   onChange={(e) => handleSortChange(e.target.value)}
-                  className="rounded-full bg-light-surface-container-lowest border border-light-outline-variant px-3.5 py-2 font-label text-label-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary cursor-pointer"
+                  className="rounded-full bg-light-surface-container-lowest border border-light-outline-variant px-4 py-2 font-label text-label-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-light-primary cursor-pointer"
                 >
                   {SORT_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>
@@ -318,6 +292,32 @@ export function HomePage() {
                   ))}
                 </select>
               </div>
+            </div>
+
+            <div
+              id="trending-filters"
+              className="flex flex-wrap items-center gap-gutter-sm"
+              role="group"
+              aria-label="Filter upcoming events by category"
+            >
+              {FILTER_CHIPS.map((chip) => {
+                const isActive = appliedFilters.category === chip.id;
+                return (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => handleSelectCategory(chip.id)}
+                    className={
+                      isActive
+                        ? 'inline-flex items-center px-gutter-md py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-md transition-colors duration-state-change cursor-pointer'
+                        : 'inline-flex items-center px-gutter-md py-2 rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant font-label text-label-md hover:bg-light-secondary-container hover:text-light-on-secondary-container transition-colors duration-state-change cursor-pointer'
+                    }
+                  >
+                    {chip.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
