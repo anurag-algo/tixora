@@ -7,7 +7,11 @@ Tixora is structured as a **modular monolith** managed within an npm workspaces 
 - **`client/`** — React + TypeScript single-page application built with Vite.
 - **`server/`** — Node.js + Express + TypeScript backend API backed by PostgreSQL and Prisma ORM.
 - **`docs/`** — Project architecture, setup, and engineering documentation.
-- **`prompts/`** — Reserved for exported AI session logs.
+- **`prompts/`** — AI prompt links ([prompts/README.md](../prompts/README.md)) and exported session conversation logs.
+
+## Visual System Diagram
+
+- **Excalidraw Architecture & Flow Diagram**: https://excalidraw.com/#json=h9SjScP-TTZaVTIBfjmro,lHg0JJGOALBXHoRdEc7OyA
 
 ## Frontend Architecture (`client/src/`)
 
