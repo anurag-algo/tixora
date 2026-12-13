@@ -1,16 +1,32 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { useAuthStore } from '../../store/authStore';
 import { Footer } from './Footer';
 import { Navbar } from './Navbar';
 
-describe('Navbar and Footer shared layout components', () => {
-  it('renders brand identity, navigation links, auth actions, and toggles mobile drawer', () => {
-    render(
+function renderNavbar() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+
+  return render(
+    <QueryClientProvider client={queryClient}>
       <MemoryRouter>
         <Navbar />
-      </MemoryRouter>,
-    );
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+describe('Navbar and Footer shared layout components', () => {
+  beforeEach(() => {
+    useAuthStore.getState().reset();
+  });
+
+  it('renders brand identity, navigation links, auth actions, and toggles mobile drawer', () => {
+    renderNavbar();
 
     expect(screen.getByText('Tixora')).toBeInTheDocument();
     expect(screen.getByText('Every Event. One Ticket Away.')).toBeInTheDocument();
@@ -44,5 +60,40 @@ describe('Navbar and Footer shared layout components', () => {
     expect(screen.queryByText(/mobile passes/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/ticket transfer/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/wallet/i)).not.toBeInTheDocument();
+  });
+
+  it('renders role-based navigation links for USER and ADMIN sessions', () => {
+    useAuthStore.getState().setSession('user-jwt', {
+      id: '1',
+      name: 'Ananya',
+      email: 'ananya@example.com',
+      role: 'USER',
+      createdAt: '2026-12-01T00:00:00.000Z',
+    });
+
+    const { rerender } = renderNavbar();
+    expect(screen.getAllByRole('link', { name: 'My Bookings' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: /ananya/i }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('link', { name: 'Admin Console' })).not.toBeInTheDocument();
+
+    useAuthStore.getState().setSession('admin-jwt', {
+      id: '2',
+      name: 'Vikram Admin',
+      email: 'admin@example.com',
+      role: 'ADMIN',
+      createdAt: '2026-12-01T00:00:00.000Z',
+    });
+
+    rerender(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <MemoryRouter>
+          <Navbar />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getAllByRole('link', { name: 'Admin Console' }).length).toBeGreaterThan(0);
   });
 });
