@@ -91,7 +91,13 @@ describe('bookingsApi service', () => {
       data: {
         success: true,
         message: 'Booking cancelled successfully',
-        data: { ...SAMPLE_BOOKING, status: 'CANCELLED', cancelledAt: '2026-12-11T10:00:00.000Z' },
+        data: {
+          booking: {
+            ...SAMPLE_BOOKING,
+            status: 'CANCELLED',
+            cancelledAt: '2026-12-11T10:00:00.000Z',
+          },
+        },
       },
     });
 
