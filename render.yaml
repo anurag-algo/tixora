@@ -3,8 +3,7 @@ services:
     name: tixora-api
     runtime: node
     plan: free
-    buildCommand: npm ci && npm run prisma:generate --workspace=server && npm run build --workspace=server
-    preDeployCommand: npm exec --workspace=server -- prisma migrate deploy
+    buildCommand: npm ci --include=dev && npm run prisma:generate --workspace=server && npm run build --workspace=server
     startCommand: npm run start --workspace=server
     healthCheckPath: /api/v1/health
     envVars:

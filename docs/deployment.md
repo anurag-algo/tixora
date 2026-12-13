@@ -33,14 +33,12 @@ npm exec --workspace=server -- prisma migrate status
 Render Blueprint configuration is defined in [render.yaml](../render.yaml).
 
 - **Root Directory**: Leave empty (monorepo root) so npm workspaces resolve cleanly.
-- **Build Command**:
+- **Build Command** (passes `--include=dev` so `prisma` and `tsc` install even when `NODE_ENV=production`):
   ```bash
-  npm ci && npm run prisma:generate --workspace=server && npm run build --workspace=server
+  npm ci --include=dev && npm run prisma:generate --workspace=server && npm run build --workspace=server
   ```
-- **Pre-Deploy Command**:
-  ```bash
-  npm exec --workspace=server -- prisma migrate deploy
-  ```
+- **Migrations**:
+  - Render `free` plans do not support `preDeployCommand`. Run `npm exec --workspace=server -- prisma migrate deploy` explicitly against Neon using `DIRECT_DATABASE_URL` before deploying updates (or add `preDeployCommand: npm exec --workspace=server -- prisma migrate deploy` when using a paid Starter/Pro Render plan).
 - **Start Command**:
   ```bash
   npm run start --workspace=server
@@ -70,7 +68,7 @@ Vercel configuration is defined in [client/vercel.json](../client/vercel.json).
 
 - **Root Directory**: `client`
 - **Framework Preset**: `Vite`
-- **Install Command**: `npm ci --prefix ..`
+- **Install Command**: `npm ci --include=dev --prefix ..`
 - **Build Command**: `npm run build`
 - **Output Directory**: `dist`
 
