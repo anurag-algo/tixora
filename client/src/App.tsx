@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router-dom';
+import { useAuthBootstrap } from './hooks/useAuthSession';
 import { AppRoutes } from './routes/AppRoutes';
 import { isNotFoundOrInvalidIdError } from './services/eventsApi';
 
@@ -12,11 +13,16 @@ const queryClient = new QueryClient({
   },
 });
 
+function AuthSessionShell() {
+  useAuthBootstrap();
+  return <AppRoutes />;
+}
+
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <AppRoutes />
+        <AuthSessionShell />
       </BrowserRouter>
     </QueryClientProvider>
   );

@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as eventsApi from '../services/eventsApi';
+import { useAuthStore } from '../store/authStore';
 import { AppRoutes } from './AppRoutes';
 
 function renderWithRoute(initialEntry: string) {
@@ -24,6 +25,10 @@ function renderWithRoute(initialEntry: string) {
 }
 
 describe('AppRoutes and MainLayout routing', () => {
+  beforeEach(() => {
+    useAuthStore.getState().reset();
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -89,11 +94,19 @@ describe('AppRoutes and MainLayout routing', () => {
       await screen.findByRole('heading', { name: 'Prateek Kuhad Live in Mumbai' }),
     ).toBeInTheDocument();
 
+    useAuthStore.getState().setSession('user-jwt', {
+      id: '11111111-1111-1111-1111-111111111111',
+      name: 'Ananya Sharma',
+      email: 'ananya@example.com',
+      role: 'USER',
+      createdAt: '2026-12-01T00:00:00.000Z',
+    });
+
     renderWithRoute('/events/11111111-1111-1111-1111-111111111111/book');
     expect(screen.getByRole('heading', { name: /ticket booking/i })).toBeInTheDocument();
 
     renderWithRoute('/login');
-    expect(screen.getByRole('heading', { name: /sign in to tixora/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument();
 
     renderWithRoute('/my-bookings');
     expect(screen.getByRole('heading', { name: /my bookings/i })).toBeInTheDocument();

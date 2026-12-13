@@ -4,11 +4,7 @@ import {
   toBackendSearchParams,
   type EventDiscoveryFilters,
 } from '../features/discovery/eventDiscoveryParams';
-import {
-  fetchPublishedEventById,
-  fetchPublishedEvents,
-  searchPublishedEvents,
-} from '../services/eventsApi';
+import { getEventsService } from '../services/serviceRegistry';
 import type {
   EventSortBy,
   PaginatedEventsData,
@@ -56,7 +52,7 @@ export function useHomepageEvents(filters: DiscoveryFilterState) {
   const baseCatalogQuery = useQuery<PaginatedEventsData>({
     queryKey: ['events', 'public', 'featured-base', filters.limit],
     queryFn: () =>
-      fetchPublishedEvents({
+      getEventsService().listPublished({
         page: 1,
         limit: filters.limit,
         sortBy: 'eventDateTime',
@@ -68,8 +64,9 @@ export function useHomepageEvents(filters: DiscoveryFilterState) {
     queryKey: ['events', 'public', 'discovery', filters],
     enabled: !isDefaultSortAndPage,
     queryFn: () => {
+      const eventsService = getEventsService();
       if (filtersApplied) {
-        return searchPublishedEvents({
+        return eventsService.searchPublished({
           q: filters.q.trim() || undefined,
           venue: filters.city !== 'all' ? filters.city : undefined,
           category: filters.category !== 'all' ? filters.category : undefined,
@@ -80,7 +77,7 @@ export function useHomepageEvents(filters: DiscoveryFilterState) {
         });
       }
 
-      return fetchPublishedEvents({
+      return eventsService.listPublished({
         page: filters.page,
         limit: filters.limit,
         sortBy: filters.sortBy,
@@ -111,7 +108,7 @@ export function useEventDetails(eventId: string | undefined) {
   return useQuery<PublicDiscoveryEvent>({
     queryKey: ['events', 'public', 'detail', eventId],
     enabled: Boolean(eventId),
-    queryFn: () => fetchPublishedEventById(eventId!),
+    queryFn: () => getEventsService().getPublishedById(eventId!),
   });
 }
 
@@ -121,11 +118,12 @@ export function useExploreEvents(filters: EventDiscoveryFilters) {
   const query = useQuery<PaginatedEventsData>({
     queryKey: ['events', 'public', 'explore', filters],
     queryFn: () => {
+      const eventsService = getEventsService();
       if (filtersApplied) {
-        return searchPublishedEvents(toBackendSearchParams(filters));
+        return eventsService.searchPublished(toBackendSearchParams(filters));
       }
 
-      return fetchPublishedEvents({
+      return eventsService.listPublished({
         page: filters.page,
         limit: filters.limit,
         sortBy: filters.sortBy,

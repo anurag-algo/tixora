@@ -1,28 +1,52 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { isDemoModeEnabled } from '../../config/env';
+import { useAuthActions } from '../../hooks/useAuthSession';
+import { useAuthStore } from '../../store/authStore';
 import { BrandLogo } from '../ui/BrandLogo';
-import { ButtonLink } from '../ui/Button';
+import { Button, ButtonLink } from '../ui/Button';
 import { PageContainer } from './PageContainer';
-
-const NAV_LINKS = [
-  { label: 'Explore', to: '/events' },
-  { label: 'Categories', to: '/#categories' },
-  { label: 'My Bookings', to: '/my-bookings' },
-] as const;
 
 export function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const user = useAuthStore((state) => state.user);
+  const status = useAuthStore((state) => state.status);
+  const isAuthenticated = status === 'authenticated' && Boolean(user);
+  const isAdmin = user?.role === 'ADMIN';
+  const { logoutMutation } = useAuthActions();
+  const navigate = useNavigate();
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
+
+  const handleLogout = async () => {
+    closeMobileMenu();
+    await logoutMutation.mutateAsync();
+    void navigate('/', { replace: true });
+  };
+
+  const navLinks = [
+    { label: 'Explore', to: '/events' },
+    { label: 'Categories', to: '/#categories' },
+    ...(isAdmin
+      ? [{ label: 'Admin Console', to: '/admin' }]
+      : [{ label: 'My Bookings', to: '/my-bookings' }]),
+  ];
 
   return (
     <header className="sticky top-0 z-40 bg-light-surface-container-lowest/95 backdrop-blur-sm border-b border-light-outline-variant/50">
       <PageContainer className="h-20 flex items-center justify-between gap-gutter-lg">
-        <BrandLogo showTagline onClick={closeMobileMenu} />
+        <div className="flex items-center gap-gutter-sm">
+          <BrandLogo showTagline onClick={closeMobileMenu} />
+          {isDemoModeEnabled() && (
+            <span className="px-2.5 py-0.5 rounded-full bg-accent-soft text-on-accent-soft font-label text-label-sm border border-accent/20">
+              Demo Mode
+            </span>
+          )}
+        </div>
 
         {/* Desktop Navigation Links */}
         <nav aria-label="Primary" className="hidden lg:flex items-center gap-gutter-xl">
-          {NAV_LINKS.map((item, index) => (
+          {navLinks.map((item, index) => (
             <Link
               key={item.label}
               to={item.to}
@@ -39,12 +63,40 @@ export function Navbar() {
 
         {/* Desktop Auth Actions */}
         <div className="hidden md:flex items-center gap-gutter-sm">
-          <ButtonLink to="/login" variant="tertiary" size="md">
-            Login
-          </ButtonLink>
-          <ButtonLink to="/register" variant="primary" size="md" className="px-gutter-lg">
-            Sign Up
-          </ButtonLink>
+          {isAuthenticated && user ? (
+            <>
+              <ButtonLink to="/profile" variant="tertiary" size="md">
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  account_circle
+                </span>
+                <span>{user.name}</span>
+                {isAdmin && (
+                  <span className="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
+                    ADMIN
+                  </span>
+                )}
+              </ButtonLink>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={logoutMutation.isPending}
+                onClick={() => {
+                  void handleLogout();
+                }}
+              >
+                {logoutMutation.isPending ? 'Signing out...' : 'Logout'}
+              </Button>
+            </>
+          ) : (
+            <>
+              <ButtonLink to="/login" variant="tertiary" size="md">
+                Login
+              </ButtonLink>
+              <ButtonLink to="/register" variant="primary" size="md" className="px-gutter-lg">
+                Sign Up
+              </ButtonLink>
+            </>
+          )}
         </div>
 
         {/* Mobile Menu Toggle */}
@@ -70,7 +122,7 @@ export function Navbar() {
         className="lg:hidden border-t border-light-outline-variant/50 bg-light-surface-container-lowest px-gutter-md py-gutter-lg"
       >
         <nav aria-label="Mobile" className="flex flex-col gap-gutter-sm mb-gutter-md">
-          {NAV_LINKS.map((item, index) => (
+          {navLinks.map((item, index) => (
             <Link
               key={item.label}
               to={item.to}
@@ -86,12 +138,32 @@ export function Navbar() {
           ))}
         </nav>
         <div className="grid grid-cols-2 gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant/40">
-          <ButtonLink to="/login" variant="outline" size="md" onClick={closeMobileMenu}>
-            Login
-          </ButtonLink>
-          <ButtonLink to="/register" variant="primary" size="md" onClick={closeMobileMenu}>
-            Sign Up
-          </ButtonLink>
+          {isAuthenticated && user ? (
+            <>
+              <ButtonLink to="/profile" variant="outline" size="md" onClick={closeMobileMenu}>
+                {user.name}
+              </ButtonLink>
+              <Button
+                variant="primary"
+                size="md"
+                disabled={logoutMutation.isPending}
+                onClick={() => {
+                  void handleLogout();
+                }}
+              >
+                Logout
+              </Button>
+            </>
+          ) : (
+            <>
+              <ButtonLink to="/login" variant="outline" size="md" onClick={closeMobileMenu}>
+                Login
+              </ButtonLink>
+              <ButtonLink to="/register" variant="primary" size="md" onClick={closeMobileMenu}>
+                Sign Up
+              </ButtonLink>
+            </>
+          )}
         </div>
       </div>
     </header>

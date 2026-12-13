@@ -1,5 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
+import { RequireAuth, RequireRole } from '../components/auth/ProtectedRoute';
 import { MainLayout } from '../layouts/MainLayout';
+import { AuthPage } from '../pages/AuthPage';
 import { EventDetailsPage } from '../pages/EventDetailsPage';
 import { EventsPage } from '../pages/EventsPage';
 import { HomePage } from '../pages/HomePage';
@@ -12,40 +14,54 @@ export function AppRoutes() {
         <Route path="/" element={<HomePage />} />
         <Route path="/events" element={<EventsPage />} />
         <Route path="/events/:id" element={<EventDetailsPage />} />
+        <Route path="/login" element={<AuthPage initialMode="login" />} />
+        <Route path="/register" element={<AuthPage initialMode="register" />} />
         <Route
           path="/events/:id/book"
           element={
-            <PlaceholderPage
-              title="Ticket Booking"
-              description="Customer booking checkout and confirmation will be enabled in the next batch."
-            />
+            <RequireAuth>
+              <RequireRole allowedRoles={['USER']}>
+                <PlaceholderPage
+                  title="Ticket Booking"
+                  description="Customer booking checkout and confirmation will be enabled in Phase C."
+                />
+              </RequireRole>
+            </RequireAuth>
           }
         />
         <Route
           path="/my-bookings"
           element={
-            <PlaceholderPage
-              title="My Bookings"
-              description="Customer booking history and cancellation management will be available in an upcoming batch."
-            />
+            <RequireAuth>
+              <PlaceholderPage
+                title="My Bookings"
+                description="Customer booking history and cancellation management will be enabled in Phase D."
+              />
+            </RequireAuth>
           }
         />
         <Route
-          path="/login"
+          path="/profile"
           element={
-            <PlaceholderPage
-              title="Sign In to Tixora"
-              description="Customer authentication will be connected in the upcoming batch."
-            />
+            <RequireAuth>
+              <PlaceholderPage
+                title="Account Profile"
+                description="Profile and active session management will be enabled in Phase D."
+              />
+            </RequireAuth>
           }
         />
         <Route
-          path="/register"
+          path="/admin/*"
           element={
-            <PlaceholderPage
-              title="Create Your Tixora Account"
-              description="Account registration will be connected in the upcoming batch."
-            />
+            <RequireAuth>
+              <RequireRole allowedRoles={['ADMIN']}>
+                <PlaceholderPage
+                  title="Admin Console"
+                  description="Admin management dashboards will be enabled in Phase E."
+                />
+              </RequireRole>
+            </RequireAuth>
           }
         />
         <Route
