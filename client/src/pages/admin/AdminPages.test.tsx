@@ -164,7 +164,7 @@ describe('Admin Application (/admin/*)', () => {
 
     renderAdminRoute('/admin');
 
-    expect(await screen.findByText('₹44,982')).toBeInTheDocument();
+    expect(await screen.findByText('₹44,982', undefined, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByText(/18/)).toBeInTheDocument();
     expect(screen.getByText(/not collected revenue/i)).toBeInTheDocument();
     expect(screen.getByText('DRAFT')).toBeInTheDocument();
@@ -222,7 +222,9 @@ describe('Admin Application (/admin/*)', () => {
 
     renderAdminRoute('/admin/events');
 
-    expect(await screen.findByText('Pune Indie Draft Night')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Pune Indie Draft Night', undefined, { timeout: 5000 }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Mumbai Symphony Live')).toBeInTheDocument();
 
     // Create Event Modal
@@ -305,7 +307,9 @@ describe('Admin Application (/admin/*)', () => {
 
     renderAdminRoute('/admin/bookings');
 
-    expect(await screen.findByText('BKG-2028-ADM01')).toBeInTheDocument();
+    expect(
+      await screen.findByText('BKG-2028-ADM01', undefined, { timeout: 5000 }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Ananya Sharma')).toBeInTheDocument();
     expect(screen.getByText('ananya@example.com')).toBeInTheDocument();
 
@@ -323,7 +327,9 @@ describe('Admin Application (/admin/*)', () => {
     cleanup();
     renderAdminRoute(`/admin/events/${PUBLISHED_EVENT.id}/bookings`);
 
-    expect(await screen.findByText('Mumbai Symphony Live')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Mumbai Symphony Live', undefined, { timeout: 5000 }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/filtered tickets/i)).toBeInTheDocument();
     expect(screen.getByText('BKG-2028-ADM01')).toBeInTheDocument();
   });

@@ -56,6 +56,8 @@ describe('AppRoutes and MainLayout routing', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('banner')).toBeInTheDocument();
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /skip to main content/i })).toBeInTheDocument();
+    expect(document.title).toBe('Tixora — Every Event. One Ticket Away.');
   });
 
   it('renders EventDetailsPage, EventsPage, booking placeholder, auth placeholders, and 404 routes cleanly', async () => {
@@ -75,6 +77,7 @@ describe('AppRoutes and MainLayout routing', () => {
     expect(
       await screen.findByRole('heading', { name: /explore live events/i }),
     ).toBeInTheDocument();
+    expect(document.title).toBe('Explore Events | Tixora');
 
     vi.spyOn(eventsApi, 'fetchPublishedEventById').mockResolvedValueOnce({
       id: '11111111-1111-1111-1111-111111111111',
