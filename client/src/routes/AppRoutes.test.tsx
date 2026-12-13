@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as bookingsApi from '../services/bookingsApi';
 import * as eventsApi from '../services/eventsApi';
 import { useAuthStore } from '../store/authStore';
 import { AppRoutes } from './AppRoutes';
@@ -129,8 +130,20 @@ describe('AppRoutes and MainLayout routing', () => {
     expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument();
     cleanup();
 
+    vi.spyOn(bookingsApi, 'listMyBookingsApi').mockResolvedValueOnce({
+      bookings: [],
+      pagination: {
+        page: 1,
+        limit: 10,
+        totalItems: 0,
+        totalPages: 0,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      },
+    });
+
     renderWithRoute('/my-bookings');
-    expect(screen.getByRole('heading', { name: /my bookings/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /my bookings/i })).toBeInTheDocument();
     cleanup();
 
     renderWithRoute('/non-existent-path');

@@ -3,11 +3,14 @@ import { RequireAuth, RequireRole } from '../components/auth/ProtectedRoute';
 import { MainLayout } from '../layouts/MainLayout';
 import { AuthPage } from '../pages/AuthPage';
 import { BookingConfirmationPage } from '../pages/BookingConfirmationPage';
+import { BookingDetailsPage } from '../pages/BookingDetailsPage';
 import { BookingPage } from '../pages/BookingPage';
 import { EventDetailsPage } from '../pages/EventDetailsPage';
 import { EventsPage } from '../pages/EventsPage';
 import { HomePage } from '../pages/HomePage';
+import { MyBookingsPage } from '../pages/MyBookingsPage';
 import { PlaceholderPage } from '../pages/PlaceholderPage';
+import { ProfilePage } from '../pages/ProfilePage';
 
 export function AppRoutes() {
   return (
@@ -37,13 +40,18 @@ export function AppRoutes() {
           }
         />
         <Route
+          path="/bookings/:id"
+          element={
+            <RequireAuth>
+              <BookingDetailsPage />
+            </RequireAuth>
+          }
+        />
+        <Route
           path="/my-bookings"
           element={
             <RequireAuth>
-              <PlaceholderPage
-                title="My Bookings"
-                description="Customer booking history and cancellation management will be enabled in Phase D."
-              />
+              <MyBookingsPage />
             </RequireAuth>
           }
         />
@@ -51,10 +59,7 @@ export function AppRoutes() {
           path="/profile"
           element={
             <RequireAuth>
-              <PlaceholderPage
-                title="Account Profile"
-                description="Profile and active session management will be enabled in Phase D."
-              />
+              <ProfilePage />
             </RequireAuth>
           }
         />
