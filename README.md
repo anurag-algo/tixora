@@ -234,6 +234,12 @@ npm run build --workspace=client
 - **Frontend Testing**: Covered with Vitest + React Testing Library integration and unit tests covering Stitch layout rendering, URL-synced discovery/search/filters/sorting/pagination, auth flows & route guards, booking quantity boundaries (`0, 1, 10, 11`), cancellation eligibility, Admin RBAC/CRUD/capacity/reports, and Demo Mode persistence/isolation.
 - **Playwright Assessment**: Playwright is not preinstalled in the repository (`package.json` dependencies do not include `@playwright/test` or Playwright browser binaries). Rather than introducing unrequested heavy browser binary dependencies, interactive end-to-end verification in a live Chromium browser is performed against the running Vite dev server via browser DevTools automation, complementing the automated Vitest + RTL suite.
 
+## Production Deployment
+
+Tixora is configured for split production deployment on **Neon PostgreSQL** + **Render** (`@tixora/server`) + **Vercel** (`@tixora/client`).
+
+See [docs/deployment.md](docs/deployment.md) for the complete deployment checklist, Render blueprint ([render.yaml](render.yaml)), Vercel SPA rewrite config ([client/vercel.json](client/vercel.json)), production environment templates ([server/.env.production.example](server/.env.production.example), [client/.env.production.example](client/.env.production.example)), and cross-site refresh-cookie considerations.
+
 ## Known Limitations (V1 Scope)
 
 - **No Payment Processing**: Payment gateway checkout is not implemented in V1; confirmed bookings represent reservation records with stored INR price snapshots rather than collected payments.

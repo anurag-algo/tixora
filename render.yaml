@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: tixora-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run prisma:generate --workspace=server && npm run build --workspace=server
+    preDeployCommand: npm exec --workspace=server -- prisma migrate deploy
+    startCommand: npm run start --workspace=server
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_DATABASE_URL
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        sync: false
+      - key: JWT_ISSUER
+        value: tixora-api
+      - key: JWT_AUDIENCE
+        value: tixora-client
+      - key: LOGIN_RATE_LIMIT_MAX
+        value: '10'
+      - key: REFRESH_COOKIE_SAME_SITE
+        value: none
