@@ -1,9 +1,10 @@
 import axios from 'axios';
+import { getAppConfig } from '../config/env';
 
-const baseURL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000/api';
+const { apiBaseUrl } = getAppConfig();
 
 export const apiClient = axios.create({
-  baseURL,
+  baseURL: apiBaseUrl,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',

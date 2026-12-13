@@ -5,6 +5,7 @@ import type {
   PublicDiscoveryEvent,
   SearchPublishedEventsParams,
 } from '../types/event';
+import { getApiErrorMessage, isNotFoundOrInvalidIdError } from '../utils/apiError';
 import { apiClient } from './apiClient';
 
 function buildCleanQueryParams(params: object): Record<string, string | number> {
@@ -59,36 +60,4 @@ export async function fetchPublishedEventById(id: string): Promise<PublicDiscove
   return response.data.data.event;
 }
 
-interface AxiosErrorShape {
-  response?: {
-    status?: unknown;
-    data?: {
-      message?: unknown;
-    };
-  };
-  message?: unknown;
-}
-
-export function isNotFoundOrInvalidIdError(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null) {
-    return false;
-  }
-
-  const status = (error as AxiosErrorShape).response?.status;
-  return status === 404 || status === 400;
-}
-
-export function getApiErrorMessage(error: unknown): string {
-  if (typeof error === 'object' && error !== null) {
-    const candidate = error as AxiosErrorShape;
-    const apiMessage = candidate.response?.data?.message;
-    if (typeof apiMessage === 'string' && apiMessage.trim().length > 0) {
-      return apiMessage;
-    }
-    if (typeof candidate.message === 'string' && candidate.message.trim().length > 0) {
-      return candidate.message;
-    }
-  }
-
-  return 'Unable to load events right now. Please try again.';
-}
+export { getApiErrorMessage, isNotFoundOrInvalidIdError };
