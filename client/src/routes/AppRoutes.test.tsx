@@ -129,6 +129,10 @@ describe('AppRoutes and MainLayout routing', () => {
     ).toBeInTheDocument();
     cleanup();
 
+    act(() => {
+      useAuthStore.getState().reset();
+    });
+
     renderWithRoute('/login');
     expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /sign in/i })).toBeInTheDocument();
@@ -146,6 +150,16 @@ describe('AppRoutes and MainLayout routing', () => {
     expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
     expect(document.title).toBe('Create Account | Tixora');
     cleanup();
+
+    act(() => {
+      useAuthStore.getState().setSession('user-jwt', {
+        id: '11111111-1111-1111-1111-111111111111',
+        name: 'Ananya Sharma',
+        email: 'ananya@example.com',
+        role: 'USER',
+        createdAt: '2026-12-01T00:00:00.000Z',
+      });
+    });
 
     vi.spyOn(bookingsApi, 'listMyBookingsApi').mockResolvedValueOnce({
       bookings: [],

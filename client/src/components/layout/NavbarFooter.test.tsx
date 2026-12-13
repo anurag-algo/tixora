@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useAuthStore } from '../../store/authStore';
+import { PromoBannerSection } from '../../features/home/PromoBannerSection';
 import { Footer } from './Footer';
 import { Navbar } from './Navbar';
 
@@ -97,5 +98,53 @@ describe('Navbar and Footer shared layout components', () => {
     );
 
     expect(screen.getAllByRole('link', { name: 'Admin Console' }).length).toBeGreaterThan(0);
+  });
+
+  it('hides Sign In and Create Account CTAs in Footer and PromoBannerSection when user is authenticated', () => {
+    useAuthStore.getState().setSession('user-jwt', {
+      id: '1',
+      name: 'Ananya',
+      email: 'ananya@example.com',
+      role: 'USER',
+      createdAt: '2026-12-01T00:00:00.000Z',
+    });
+
+    const { rerender } = render(
+      <MemoryRouter>
+        <PromoBannerSection />
+        <Footer />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByRole('link', { name: /create free account/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^create account$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^sign in$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /view my bookings/i })).toHaveAttribute(
+      'href',
+      '/my-bookings',
+    );
+    expect(screen.getByRole('link', { name: /^profile$/i })).toHaveAttribute('href', '/profile');
+
+    act(() => {
+      useAuthStore.getState().setSession('admin-jwt', {
+        id: '2',
+        name: 'Vikram Admin',
+        email: 'admin@example.com',
+        role: 'ADMIN',
+        createdAt: '2026-12-01T00:00:00.000Z',
+      });
+    });
+
+    rerender(
+      <MemoryRouter>
+        <PromoBannerSection />
+        <Footer />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('link', { name: /open admin console/i })).toHaveAttribute(
+      'href',
+      '/admin',
+    );
   });
 });

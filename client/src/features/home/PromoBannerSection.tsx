@@ -1,5 +1,6 @@
 import { PageContainer } from '../../components/layout/PageContainer';
 import { ButtonLink } from '../../components/ui/Button';
+import { useAuthStore } from '../../store/authStore';
 import { STITCH_MEDIA } from '../../utils/eventMedia';
 
 export interface PromoBannerSectionProps {
@@ -7,6 +8,10 @@ export interface PromoBannerSectionProps {
 }
 
 export function PromoBannerSection({ exploreTo = '/events' }: PromoBannerSectionProps) {
+  const user = useAuthStore((state) => state.user);
+  const status = useAuthStore((state) => state.status);
+  const isAuthenticated = status === 'authenticated' && Boolean(user);
+
   return (
     <section className="bg-light-surface py-section">
       <PageContainer>
@@ -33,9 +38,21 @@ export function PromoBannerSection({ exploreTo = '/events' }: PromoBannerSection
                   </span>
                   <span>Explore All Events</span>
                 </ButtonLink>
-                <ButtonLink to="/register" variant="secondary" size="lg" className="py-3.5">
-                  Create Free Account
-                </ButtonLink>
+                {isAuthenticated && user ? (
+                  user.role === 'ADMIN' ? (
+                    <ButtonLink to="/admin" variant="secondary" size="lg" className="py-3.5">
+                      Open Admin Console
+                    </ButtonLink>
+                  ) : (
+                    <ButtonLink to="/my-bookings" variant="secondary" size="lg" className="py-3.5">
+                      View My Bookings
+                    </ButtonLink>
+                  )
+                ) : (
+                  <ButtonLink to="/register" variant="secondary" size="lg" className="py-3.5">
+                    Create Free Account
+                  </ButtonLink>
+                )}
               </div>
             </div>
             <div className="lg:col-span-5 h-full">
