@@ -53,12 +53,12 @@ function RouteSuspense({ children }: { children: ReactNode }) {
 export function AppRoutes() {
   return (
     <Routes>
+      <Route path="/login" element={<AuthPage key="login" initialMode="login" />} />
+      <Route path="/register" element={<AuthPage key="register" initialMode="register" />} />
       <Route element={<MainLayout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/events" element={<EventsPage />} />
         <Route path="/events/:id" element={<EventDetailsPage />} />
-        <Route path="/login" element={<AuthPage initialMode="login" />} />
-        <Route path="/register" element={<AuthPage initialMode="register" />} />
         <Route
           path="/events/:id/book"
           element={

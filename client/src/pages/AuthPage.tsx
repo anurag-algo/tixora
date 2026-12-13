@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { Button } from '../components/ui/Button';
 import { isDemoModeEnabled } from '../config/env';
@@ -77,8 +77,12 @@ export function AuthPage({ initialMode = 'login' }: AuthPageProps) {
   const activeError = isLogin ? loginMutation.error : registerMutation.error;
   const isSubmitting = isLogin ? loginMutation.isPending : registerMutation.isPending;
 
+  useEffect(() => {
+    document.title = isLogin ? 'Sign In | Tixora' : 'Create Account | Tixora';
+  }, [isLogin]);
+
   return (
-    <section className="py-gutter-xl md:py-16 bg-light-surface flex flex-col justify-center">
+    <main className="min-h-screen py-gutter-xl md:py-16 bg-light-surface flex flex-col justify-center">
       <div className="max-w-md w-full mx-auto px-gutter-md flex flex-col gap-gutter-lg">
         <div className="flex justify-center">
           <BrandLogo />
@@ -221,63 +225,58 @@ export function AuthPage({ initialMode = 'login' }: AuthPageProps) {
           )}
 
           {isDemoModeEnabled() && isLogin && (
-            <div className="rounded-lg bg-light-secondary-container/60 border border-light-outline-variant/60 p-gutter-md flex flex-col gap-gutter-sm">
-              <p className="font-label text-label-md text-light-on-secondary-container">
-                Demo Mode Accounts (Local Storage)
-              </p>
-              <div className="flex flex-col gap-1 font-body text-body-sm text-light-on-surface-variant tabular-nums">
-                <p>
-                  Customer: <span className="font-mono">{DEMO_USER_CREDENTIALS.email}</span> /{' '}
-                  <span className="font-mono">{DEMO_USER_CREDENTIALS.password}</span>
-                </p>
-                <p>
-                  Admin: <span className="font-mono">{DEMO_ADMIN_CREDENTIALS.email}</span> /{' '}
-                  <span className="font-mono">{DEMO_ADMIN_CREDENTIALS.password}</span>
-                </p>
+            <details className="rounded-lg bg-light-secondary-container/40 border border-light-outline-variant/50 px-gutter-md py-2.5">
+              <summary className="font-label text-label-md text-light-on-secondary-container cursor-pointer select-none">
+                Demo Mode quick sign-in
+              </summary>
+              <div className="mt-gutter-sm flex flex-col gap-gutter-xs">
+                <div className="flex flex-col gap-1 font-body text-body-sm text-light-on-surface-variant tabular-nums">
+                  <p>
+                    Customer: <span className="font-mono">{DEMO_USER_CREDENTIALS.email}</span> /{' '}
+                    <span className="font-mono">{DEMO_USER_CREDENTIALS.password}</span>
+                  </p>
+                  <p>
+                    Admin: <span className="font-mono">{DEMO_ADMIN_CREDENTIALS.email}</span> /{' '}
+                    <span className="font-mono">{DEMO_ADMIN_CREDENTIALS.password}</span>
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-gutter-xs pt-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      loginForm.setValue('email', DEMO_USER_CREDENTIALS.email, {
+                        shouldValidate: true,
+                      });
+                      loginForm.setValue('password', DEMO_USER_CREDENTIALS.password, {
+                        shouldValidate: true,
+                      });
+                    }}
+                  >
+                    Use Demo Customer
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      loginForm.setValue('email', DEMO_ADMIN_CREDENTIALS.email, {
+                        shouldValidate: true,
+                      });
+                      loginForm.setValue('password', DEMO_ADMIN_CREDENTIALS.password, {
+                        shouldValidate: true,
+                      });
+                    }}
+                  >
+                    Use Demo Admin
+                  </Button>
+                </div>
               </div>
-              <div className="flex flex-wrap gap-gutter-xs pt-1">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    loginForm.setValue('email', DEMO_USER_CREDENTIALS.email, {
-                      shouldValidate: true,
-                    });
-                    loginForm.setValue('password', DEMO_USER_CREDENTIALS.password, {
-                      shouldValidate: true,
-                    });
-                  }}
-                >
-                  Use Demo Customer
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    loginForm.setValue('email', DEMO_ADMIN_CREDENTIALS.email, {
-                      shouldValidate: true,
-                    });
-                    loginForm.setValue('password', DEMO_ADMIN_CREDENTIALS.password, {
-                      shouldValidate: true,
-                    });
-                  }}
-                >
-                  Use Demo Admin
-                </Button>
-              </div>
-            </div>
+            </details>
           )}
         </div>
-
-        <p className="font-body text-body-sm text-light-on-surface-variant text-center">
-          Returning to events?{' '}
-          <Link to="/events" className="text-light-primary hover:underline">
-            Explore live events
-          </Link>
-        </p>
       </div>
-    </section>
+    </main>
   );
 }

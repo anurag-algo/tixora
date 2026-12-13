@@ -131,6 +131,20 @@ describe('AppRoutes and MainLayout routing', () => {
 
     renderWithRoute('/login');
     expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /sign in/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /create account/i })).toBeInTheDocument();
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument();
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
+    expect(document.title).toBe('Sign In | Tixora');
+    cleanup();
+
+    renderWithRoute('/register');
+    expect(
+      screen.getByRole('heading', { name: /create your tixora account/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument();
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
+    expect(document.title).toBe('Create Account | Tixora');
     cleanup();
 
     vi.spyOn(bookingsApi, 'listMyBookingsApi').mockResolvedValueOnce({
