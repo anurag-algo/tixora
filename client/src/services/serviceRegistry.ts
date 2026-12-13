@@ -1,6 +1,19 @@
+import * as adminApi from './adminApi';
 import * as authApi from './authApi';
 import * as bookingsApi from './bookingsApi';
 import * as eventsApi from './eventsApi';
+import type {
+  AdminBookingsQueryParams,
+  AdminDashboardMetrics,
+  AdminEventBookingReportData,
+  AdminEventBookingsQueryParams,
+  AdminEventsQueryParams,
+  AdminMutatedEventDto,
+  CreateAdminEventPayload,
+  PaginatedAdminBookingsData,
+  PaginatedAdminEventsData,
+  UpdateAdminEventPayload,
+} from '../types/admin';
 import type {
   AuthSessionPayload,
   AuthUser,
@@ -10,6 +23,7 @@ import type {
 } from '../types/auth';
 import type { BookingDetails, ListMyBookingsParams, PaginatedBookingsData } from '../types/booking';
 import type {
+  EventStatus,
   ListPublishedEventsParams,
   PaginatedEventsData,
   PublicDiscoveryEvent,
@@ -41,6 +55,22 @@ export interface BookingsServiceAdapter {
   cancelBooking: (bookingId: string) => Promise<BookingDetails>;
 }
 
+export interface AdminServiceAdapter {
+  getDashboard: () => Promise<AdminDashboardMetrics>;
+  listEvents: (params?: AdminEventsQueryParams) => Promise<PaginatedAdminEventsData>;
+  listBookings: (params?: AdminBookingsQueryParams) => Promise<PaginatedAdminBookingsData>;
+  getEventBookingsReport: (
+    eventId: string,
+    params?: AdminEventBookingsQueryParams,
+  ) => Promise<AdminEventBookingReportData>;
+  createEvent: (payload: CreateAdminEventPayload) => Promise<AdminMutatedEventDto>;
+  updateEvent: (eventId: string, payload: UpdateAdminEventPayload) => Promise<AdminMutatedEventDto>;
+  updateEventStatus: (eventId: string, status: EventStatus) => Promise<AdminMutatedEventDto>;
+  archiveEvent: (eventId: string) => Promise<AdminMutatedEventDto>;
+  addSeats: (eventId: string, additionalSeats: number) => Promise<AdminMutatedEventDto>;
+  updateCapacity: (eventId: string, totalSeats: number) => Promise<AdminMutatedEventDto>;
+}
+
 const productionAuthService: AuthServiceAdapter = {
   register: (payload) => authApi.registerUserApi(payload),
   login: (payload) => authApi.loginUserApi(payload),
@@ -63,6 +93,21 @@ const productionBookingsService: BookingsServiceAdapter = {
   cancelBooking: (bookingId) => bookingsApi.cancelBookingApi(bookingId),
 };
 
+const productionAdminService: AdminServiceAdapter = {
+  getDashboard: () => adminApi.getAdminDashboardApi(),
+  listEvents: (params) => adminApi.listAdminEventsApi(params),
+  listBookings: (params) => adminApi.listAdminBookingsApi(params),
+  getEventBookingsReport: (eventId, params) =>
+    adminApi.getAdminEventBookingReportApi(eventId, params),
+  createEvent: (payload) => adminApi.createAdminEventApi(payload),
+  updateEvent: (eventId, payload) => adminApi.updateAdminEventApi(eventId, payload),
+  updateEventStatus: (eventId, status) => adminApi.updateAdminEventStatusApi(eventId, status),
+  archiveEvent: (eventId) => adminApi.archiveAdminEventApi(eventId),
+  addSeats: (eventId, additionalSeats) => adminApi.addAdminEventSeatsApi(eventId, additionalSeats),
+  updateCapacity: (eventId, totalSeats) =>
+    adminApi.updateAdminEventCapacityApi(eventId, totalSeats),
+};
+
 export function getAuthService(): AuthServiceAdapter {
   return productionAuthService;
 }
@@ -73,4 +118,8 @@ export function getEventsService(): EventsServiceAdapter {
 
 export function getBookingsService(): BookingsServiceAdapter {
   return productionBookingsService;
+}
+
+export function getAdminService(): AdminServiceAdapter {
+  return productionAdminService;
 }

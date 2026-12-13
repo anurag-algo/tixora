@@ -142,7 +142,11 @@ describe('adminApi service', () => {
       ticketPrice: 149900,
       totalSeats: 200,
     });
-    expect(postSpy).toHaveBeenNthCalledWith(1, '/v1/events', expect.objectContaining({ name: 'Mumbai Jazz' }));
+    expect(postSpy).toHaveBeenNthCalledWith(
+      1,
+      '/v1/events',
+      expect.objectContaining({ name: 'Mumbai Jazz' }),
+    );
 
     await updateAdminEventApi('evt-1', { name: 'Mumbai Jazz Updated' });
     expect(putSpy).toHaveBeenCalledWith('/v1/events/evt-1', { name: 'Mumbai Jazz Updated' });
