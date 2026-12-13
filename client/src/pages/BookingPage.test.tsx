@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as bookingsApi from '../services/bookingsApi';
@@ -84,6 +84,7 @@ describe('BookingPage (/events/:id/book)', () => {
   });
 
   afterEach(() => {
+    cleanup();
     vi.restoreAllMocks();
     useAuthStore.getState().reset();
   });

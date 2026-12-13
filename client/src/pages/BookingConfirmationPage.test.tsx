@@ -94,7 +94,10 @@ describe('BookingConfirmationPage (/bookings/:id/confirmation)', () => {
 
   it('renders 404 / error state cleanly when confirmation record cannot be loaded', async () => {
     vi.spyOn(bookingsApi, 'getBookingByIdApi').mockRejectedValueOnce({
-      response: { status: 404, data: { error: { code: 'BOOKING_NOT_FOUND', message: 'Booking not found' } } },
+      response: {
+        status: 404,
+        data: { error: { code: 'BOOKING_NOT_FOUND', message: 'Booking not found' } },
+      },
     });
 
     renderConfirmation('00000000-0000-0000-0000-000000000000');

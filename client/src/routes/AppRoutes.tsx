@@ -2,6 +2,8 @@ import { Route, Routes } from 'react-router-dom';
 import { RequireAuth, RequireRole } from '../components/auth/ProtectedRoute';
 import { MainLayout } from '../layouts/MainLayout';
 import { AuthPage } from '../pages/AuthPage';
+import { BookingConfirmationPage } from '../pages/BookingConfirmationPage';
+import { BookingPage } from '../pages/BookingPage';
 import { EventDetailsPage } from '../pages/EventDetailsPage';
 import { EventsPage } from '../pages/EventsPage';
 import { HomePage } from '../pages/HomePage';
@@ -21,11 +23,16 @@ export function AppRoutes() {
           element={
             <RequireAuth>
               <RequireRole allowedRoles={['USER']}>
-                <PlaceholderPage
-                  title="Ticket Booking"
-                  description="Customer booking checkout and confirmation will be enabled in Phase C."
-                />
+                <BookingPage />
               </RequireRole>
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/bookings/:id/confirmation"
+          element={
+            <RequireAuth>
+              <BookingConfirmationPage />
             </RequireAuth>
           }
         />

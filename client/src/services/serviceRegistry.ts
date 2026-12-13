@@ -1,4 +1,5 @@
 import * as authApi from './authApi';
+import * as bookingsApi from './bookingsApi';
 import * as eventsApi from './eventsApi';
 import type {
   AuthSessionPayload,
@@ -7,6 +8,7 @@ import type {
   LogoutAllPayload,
   RegisterRequestPayload,
 } from '../types/auth';
+import type { BookingDetails, ListMyBookingsParams, PaginatedBookingsData } from '../types/booking';
 import type {
   ListPublishedEventsParams,
   PaginatedEventsData,
@@ -28,6 +30,17 @@ export interface EventsServiceAdapter {
   getPublishedById: (id: string) => Promise<PublicDiscoveryEvent>;
 }
 
+export interface BookingsServiceAdapter {
+  createBooking: (
+    eventId: string,
+    ticketCount: number,
+    idempotencyKey?: string,
+  ) => Promise<BookingDetails>;
+  listMyBookings: (params?: ListMyBookingsParams) => Promise<PaginatedBookingsData>;
+  getBookingById: (bookingId: string) => Promise<BookingDetails>;
+  cancelBooking: (bookingId: string) => Promise<BookingDetails>;
+}
+
 const productionAuthService: AuthServiceAdapter = {
   register: (payload) => authApi.registerUserApi(payload),
   login: (payload) => authApi.loginUserApi(payload),
@@ -42,10 +55,22 @@ const productionEventsService: EventsServiceAdapter = {
   getPublishedById: (id) => eventsApi.fetchPublishedEventById(id),
 };
 
+const productionBookingsService: BookingsServiceAdapter = {
+  createBooking: (eventId, ticketCount, idempotencyKey) =>
+    bookingsApi.createBookingApi(eventId, ticketCount, idempotencyKey),
+  listMyBookings: (params) => bookingsApi.listMyBookingsApi(params),
+  getBookingById: (bookingId) => bookingsApi.getBookingByIdApi(bookingId),
+  cancelBooking: (bookingId) => bookingsApi.cancelBookingApi(bookingId),
+};
+
 export function getAuthService(): AuthServiceAdapter {
   return productionAuthService;
 }
 
 export function getEventsService(): EventsServiceAdapter {
   return productionEventsService;
+}
+
+export function getBookingsService(): BookingsServiceAdapter {
+  return productionBookingsService;
 }
