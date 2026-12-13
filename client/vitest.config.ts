@@ -7,6 +7,9 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./vitest.setup.ts'],
+    env: {
+      VITE_DEMO_MODE: 'false',
+    },
     passWithNoTests: true,
     include: ['src/**/*.test.{ts,tsx}'],
     coverage: {

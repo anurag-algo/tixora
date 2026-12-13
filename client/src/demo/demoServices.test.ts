@@ -214,6 +214,9 @@ describe('Standalone Demo Mode (VITE_DEMO_MODE)', () => {
     expect(searchMumbai.events.length).toBeGreaterThanOrEqual(1);
     expect(searchMumbai.events.every((e) => e.category === 'Concerts')).toBe(true);
 
+    const searchDelhi = await demoEventsService.searchPublished({ q: 'New Delhi' });
+    expect(searchDelhi.events.length).toBeGreaterThanOrEqual(1);
+
     // Resetting demo state restores clean seed dataset
     resetDemoState();
     const afterReset = loadDemoState();

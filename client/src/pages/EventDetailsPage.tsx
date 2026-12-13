@@ -42,7 +42,7 @@ export function EventDetailsPage() {
     );
   }
 
-  const coverMedia = getEventCoverMedia(event.category);
+  const coverMedia = getEventCoverMedia(event.category, event.name);
   const availability = getEventBookingAvailability(event);
 
   return (

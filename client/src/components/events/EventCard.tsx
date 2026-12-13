@@ -48,7 +48,7 @@ function getAvailabilityBadge(
 }
 
 export function EventCard({ event, badgeLabel, isSamplePreview = false }: EventCardProps) {
-  const coverMedia = getEventCoverMedia(event.category);
+  const coverMedia = getEventCoverMedia(event.category, event.name);
   const statusBadge = getAvailabilityBadge(event, badgeLabel, isSamplePreview);
 
   return (

@@ -33,6 +33,7 @@ describe('EventCard and CategoryCard shared components', () => {
     expect(screen.getByText('Arijit Singh Live in Bengaluru')).toBeInTheDocument();
     expect(screen.getByText('Nice Grounds · Bengaluru')).toBeInTheDocument();
     expect(screen.getByText('From ₹2,999')).toBeInTheDocument();
+    expect(screen.getByRole('img')).toHaveAttribute('src', '/images/hero-spotlight.jpg');
 
     const ticketLink = screen.getByRole('link', { name: /get tickets/i });
     expect(ticketLink).toHaveAttribute('href', `/events/${SAMPLE_LIVE_EVENT.id}`);
