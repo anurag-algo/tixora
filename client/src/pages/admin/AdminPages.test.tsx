@@ -188,12 +188,14 @@ describe('Admin Application (/admin/*)', () => {
       ...DRAFT_EVENT,
       id: '33333333-3333-3333-3333-333333333333',
       name: 'Bengaluru Tech Night',
+      description: 'An evening showcase of engineering talks and live electronic performances.',
       ticketPrice: 99900,
       createdById: 'admin-1',
     });
 
     const publishSpy = vi.spyOn(adminApi, 'updateAdminEventStatusApi').mockResolvedValueOnce({
       ...DRAFT_EVENT,
+      description: 'An evening showcase of engineering talks and live electronic performances.',
       status: 'PUBLISHED',
       ticketPrice: 199900,
       createdById: 'admin-1',
@@ -201,6 +203,7 @@ describe('Admin Application (/admin/*)', () => {
 
     const addSeatsSpy = vi.spyOn(adminApi, 'addAdminEventSeatsApi').mockResolvedValueOnce({
       ...PUBLISHED_EVENT,
+      description: 'High-energy live tour performance in Mumbai.',
       totalSeats: 350,
       availableSeats: 300,
       ticketPrice: 199900,

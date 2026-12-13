@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom';
 import { RequireAuth, RequireRole } from '../components/auth/ProtectedRoute';
+import { AdminLayout } from '../layouts/AdminLayout';
 import { MainLayout } from '../layouts/MainLayout';
 import { AuthPage } from '../pages/AuthPage';
 import { BookingConfirmationPage } from '../pages/BookingConfirmationPage';
@@ -11,6 +12,10 @@ import { HomePage } from '../pages/HomePage';
 import { MyBookingsPage } from '../pages/MyBookingsPage';
 import { PlaceholderPage } from '../pages/PlaceholderPage';
 import { ProfilePage } from '../pages/ProfilePage';
+import { AdminBookingsPage } from '../pages/admin/AdminBookingsPage';
+import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
+import { AdminEventReportPage } from '../pages/admin/AdminEventReportPage';
+import { AdminEventsPage } from '../pages/admin/AdminEventsPage';
 
 export function AppRoutes() {
   return (
@@ -64,18 +69,20 @@ export function AppRoutes() {
           }
         />
         <Route
-          path="/admin/*"
+          path="/admin"
           element={
             <RequireAuth>
               <RequireRole allowedRoles={['ADMIN']}>
-                <PlaceholderPage
-                  title="Admin Console"
-                  description="Admin management dashboards will be enabled in Phase E."
-                />
+                <AdminLayout />
               </RequireRole>
             </RequireAuth>
           }
-        />
+        >
+          <Route index element={<AdminDashboardPage />} />
+          <Route path="events" element={<AdminEventsPage />} />
+          <Route path="events/:id/bookings" element={<AdminEventReportPage />} />
+          <Route path="bookings" element={<AdminBookingsPage />} />
+        </Route>
         <Route
           path="*"
           element={
