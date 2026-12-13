@@ -30,3 +30,4 @@ Thumbs.db
 
 # Prisma generated client
 server/src/generated/
+.neon
